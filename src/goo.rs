@@ -81,7 +81,7 @@ fn melt(mut commands: Commands, time: Res<Time>, s: Res<State>, h: Res<crate::ho
     }
     if *hot <= 0.0 {
         ui.toast("Горячо! Вы таете", 2.0);
-        sfx(&mut commands, &game, "slurp.wav", 0.35, 0.55);
+        sfx(&mut commands, &game, "splat.wav", 0.2, 0.6);
         *hot = 3.0;
     }
     game.kg = (game.kg - 0.3 * dt).max(0.0);

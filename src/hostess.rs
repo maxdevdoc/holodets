@@ -311,7 +311,7 @@ fn cut(
         if h.chop < n && h.t > CHOPS[h.chop] {
             h.chop += 1;
             sfx(&mut commands, &game, "chop.wav", 0.4, 0.95 + 0.04 * h.chop as f32);
-            sfx(&mut commands, &game, "crawl0.wav", 0.3, 0.9);
+            sfx(&mut commands, &game, "splat.wav", 0.12, 1.5);
         }
     }
     // отрезанные ломтики отваливаются и дрожат
@@ -342,11 +342,31 @@ fn cut(
 }
 
 /// Камера сценки: поверх камеры игрока.
-fn film(h: Res<Hostess>, she: Query<&Transform, (With<She>, Without<WalkerCamera>)>, fridge: Query<&Transform, (With<Fridge>, Without<WalkerCamera>)>, mut cam: Query<&mut Transform, With<WalkerCamera>>) {
-    let (Some(mut c), Some(s), Some(f)) = (cam.iter_mut().next(), she.iter().next(), fridge.iter().next()) else { return };
+fn film(time: Res<Time>, h: Res<Hostess>, s: Res<State>, game: Res<Game>, mut turn: Local<(f32, bool)>, she: Query<&Transform, (With<She>, Without<WalkerCamera>)>, fridge: Query<&Transform, (With<Fridge>, Without<WalkerCamera>)>, mut cam: Query<&mut Transform, With<WalkerCamera>>) {
+    let (Some(mut c), Some(w), Some(f)) = (cam.iter_mut().next(), she.iter().next(), fridge.iter().next()) else { return };
     if h.phase != Phase::Caught {
+        // дверь скрипнула, а её не видно: камера сама оборачивается к ней и потом возвращается
+        let now = !game.over && (h.looking() || h.phase == Phase::Steps && h.t > STEPS - 0.4);
+        let face = DOOR + Vec3::Y * 5.6;
+        if now && turn.0 == 0.0 {
+            let d = (face - c.translation).normalize();
+            turn.1 = c.forward().dot(d) < 0.95 || face.distance(c.translation) > 16.0;
+        }
+        turn.0 = (turn.0 + if now && turn.1 { 1.0 } else { -1.0 } * time.delta_secs() / 0.45).clamp(0.0, 1.0);
+        if turn.0 > 0.0 {
+            let k = turn.0 * turn.0 * (3.0 - 2.0 * turn.0);
+            let away = (s.at - DOOR).with_y(0.0).normalize_or(Vec3::Z);
+            // из-под стола двери не видно: тогда поверх него
+            let up = if s.at.y > TABLE { s.at.y + 2.3 } else { 6.6 };
+            let eye = s.at + away * 4.6;
+            let eye = Vec3::new(eye.x.clamp(0.7 - ROOM[0], ROOM[0] - 0.7), up, eye.z.clamp(0.7 - ROOM[1], ROOM[1] - 0.7));
+            let to = Transform::from_translation(eye).looking_at(face.lerp(s.at, 0.3), Vec3::Y);
+            c.translation = c.translation.lerp(to.translation, k);
+            c.rotation = c.rotation.slerp(to.rotation, k);
+        }
         return;
     }
+    let s = w;
     let (from, to) = if h.t < TABLE_AT {
         let face = s.translation + Vec3::Y * 7.6;
         (face + Vec3::new(-1.6, 0.1, 7.5 - 1.6 * h.t), face)

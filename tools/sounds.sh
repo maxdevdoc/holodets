@@ -11,14 +11,7 @@ soft() { # файл имя верхняя_частота пик(дБ) начал
   ffmpeg -y -v error -i "$out/tmp.wav" -af "volume=$(echo "$4 - ($peak)" | bc)dB" -c:a pcm_s16le "$out/$2.wav" </dev/null
   rm "$out/tmp.wav"
 }
-w=40-cc0-water-splash-slime-sfx
-soft $w/slime_05.ogg crawl0 1500 -14 0 0.46
-soft $w/slime_06.ogg crawl1 1500 -14 0 0.41
-soft $w/slime_03.ogg crawl2 1400 -14 0 0.57
-soft $w/slime_14.ogg crawl3 1400 -14 0 0.45
 soft 25-cc0-mud-sfx/mud_09.ogg splat 900 -9 0 0.49 "asetrate=33000,aresample=44100"
-soft $w/bubble_02.ogg jump 1600 -12 0 0.36
-soft $w/bubble_01.ogg slurp 2200 -12 0 0.7
 soft dog-barking-mono/dog_barking_mono.wav bark 2600 -9 0 2.04
 soft dog-grunt/dog-frieda-grunt-96khz-01.flac bite 1800 -11 0 0.58
 # хозяйка: шаги в коридоре, дверь, нож по доске, дверца холодильника

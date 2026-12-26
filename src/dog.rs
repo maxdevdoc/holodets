@@ -1,6 +1,6 @@
-//! Такса под столом. Пока холодец наверху, она бегает следом по полу; упал: догонит и откусит.
+//! Щенок под столом. Пока холодец наверху, она бегает следом по полу; упал: догонит и откусит.
 use crate::jelly::{Jelly, State, grow};
-use crate::kitchen::ROOM;
+use crate::kitchen::{ROOM, TABLE};
 use crate::play::{Game, sfx, weight};
 use we::advanced::Physics;
 use we::prelude::*;
@@ -8,8 +8,10 @@ use we::prelude::*;
 /// Дорожка вдоль стола и дорожка перед дверью: там не мешают стулья.
 const LANE_Z: f32 = 6.4;
 const LANE_X: f32 = ROOM[0] - 2.6;
-/// Длина модели 3.4 единицы файла, такса 65 см.
-const SCALE: f32 = 0.96;
+/// Рост модели 2.4 единицы, щенок 43 см.
+const SCALE: f32 = 0.9;
+/// Нос впереди середины.
+const NOSE: f32 = 1.65;
 
 /// Колбаса: упала на пол, и псу не до холодца.
 #[derive(Component, Default)]
@@ -29,6 +31,8 @@ pub struct Dog {
     dodge: f32,
     side: f32,
     bark: f32,
+    /// Холодец упал, а пёс не верит своему счастью: ещё столько секунд смотрит.
+    awe: f32,
     pub told: bool,
     /// Прямая дорога к холодцу и к упавшей колбасе свободна.
     sees: bool,
@@ -41,7 +45,7 @@ pub fn build(app: &mut App) {
     app.add_systems(Startup, |mut commands: Commands| {
         commands.spawn((
             Dog::default(),
-            Character::new("dog.glb").clips("Idle_1", "Walk", "Run", "Jump").speeds(2.0, 5.2).scaled(SCALE),
+            Character::new("dog.glb").clips("Idle_1", "Walk", "Run", "Jump").speeds(1.8, 6.0).scaled(SCALE),
             Mover { height: 1.6, turn_speed: 7.0, ..Mover::new(0.6) },
             Transform::from_xyz(-16.0, 0.0, LANE_Z).with_rotation(Quat::from_rotation_y(1.2)),
         ));
@@ -103,7 +107,7 @@ fn hunt(
     }
     let at = t.translation;
     let here = at.xz();
-    let nose = here + (t.rotation * Vec3::NEG_Z).xz() * 1.3;
+    let nose = here + (t.rotation * Vec3::NEG_Z).xz() * NOSE;
     d.bark -= dt;
     d.busy = false;
     // при хозяйке пёс хороший
@@ -121,7 +125,7 @@ fn hunt(
             ui.toast("Колбаса упала. Псу теперь не до вас!", 2.6);
         }
         let p = lt.translation.xz();
-        if nose.distance(p) < 0.75 || here.distance(p) < 1.7 {
+        if nose.distance(p) < 0.75 || here.distance(p) < NOSE + 0.4 {
             m.velocity = (p - here).normalize_or_zero() * 0.12;
             if c.action.as_deref() != Some("Eating") {
                 c.play("Eating");
@@ -144,7 +148,16 @@ fn hunt(
     if d.chew > 0.0 {
         d.chew -= dt;
         d.busy = true;
-        m.velocity = Vec2::ZERO;
+        // уносит кусок в сторону, чтобы не загораживать подъём, и ест там
+        let den = Vec2::new(here.x.clamp(-22.0, 24.0), LANE_Z + 0.6);
+        if d.chew > 4.6 && here.distance(den) > 0.5 {
+            m.velocity = (den - here).normalize_or_zero() * 4.0;
+        } else {
+            m.velocity = Vec2::ZERO;
+            if c.action.is_none() {
+                c.play("Eating");
+            }
+        }
         if d.chew <= 0.0 {
             c.stop();
         }
@@ -152,7 +165,10 @@ fn hunt(
     }
 
     let prey_at = s.at.xz();
-    let low = s.at.y < 1.9 && s.at.x < ROOM[0];
+    let low = s.at.y < 1.6 && s.at.x < ROOM[0];
+    if s.at.y > TABLE {
+        d.awe = 2.2;
+    }
     // рывок и укус
     if let Some(k) = &mut d.snap {
         *k += dt;
@@ -162,37 +178,55 @@ fn hunt(
             d.snap = None;
             if reach && s.at.y < 2.3 {
                 bite(&mut commands, &mut s, &mut game, &mut phys, &mut ui, prey, at, &inside);
-                d.chew = 3.4;
-                c.play("Eating");
+                // наелся: есть время уползти
+                d.chew = 6.5;
             } else {
                 d.chew = 0.5;
             }
         }
         return;
     }
-    if low && game.on {
+    if low && game.on && d.awe > 0.0 {
+        d.awe -= dt;
+        m.velocity = (prey_at - here).normalize_or_zero() * 0.12;
+        seat(&mut c, false);
+    } else if low && game.on {
+        seat(&mut c, false);
         if nose.distance(prey_at) < 0.55 + 0.62 * s.grown {
             d.snap = Some(0.0);
             sfx(&mut commands, &game, "bark.wav", 0.3, 1.15);
             return;
         }
         let free = d.sees || here.distance(prey_at) < 2.4;
-        go(&mut d, &mut m, here, prey_at, 4.3, dt, free);
+        go(&mut d, &mut m, here, prey_at, 3.9, dt, free);
     } else {
         // холодец наверху: держаться рядом и смотреть голодными глазами
         let to = if s.at.x > ROOM[0] - 6.0 { Vec2::new(LANE_X, s.at.z.clamp(-2.0, 5.5)) } else { Vec2::new(s.at.x.clamp(-23.5, 24.0) + 0.8, LANE_Z) };
-        if here.distance(to) > 1.1 {
+        // сел: встаёт, только когда холодец отполз подальше
+        let sits = c.action.as_deref() == Some("Sit");
+        if here.distance(to) > if sits { 2.6 } else { 1.1 } {
+            seat(&mut c, false);
             let far = here.distance(to);
             go(&mut d, &mut m, here, to, if far > 3.0 { 5.0 } else { 2.2 }, dt, false);
         } else {
             m.velocity = (prey_at - here).normalize_or_zero() * 0.12;
             (d.stuck, d.dodge) = (0.0, 0.0);
+            seat(&mut c, m.speed < 0.3);
         }
     }
     if d.bark <= 0.0 && game.on {
         d.bark = if low { 2.6 } else { 5.0 + 3.0 * (time.elapsed_secs() * 1.7).sin().abs() };
         let near = 1.0 - (at.distance(s.at) / 16.0).min(0.8);
         sfx(&mut commands, &game, "bark.wav", 0.22 * near, 1.05 + 0.08 * (time.elapsed_secs() * 3.1).sin());
+    }
+}
+
+fn seat(c: &mut Character, on: bool) {
+    let sits = c.action.as_deref() == Some("Sit");
+    if on && !sits {
+        c.play("Sit");
+    } else if !on && sits {
+        c.stop();
     }
 }
 

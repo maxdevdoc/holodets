@@ -22,6 +22,9 @@ pub const EXIT: Vec3 = Vec3::new(28.0, 0.0, 4.2);
 pub const GOO: [[f32; 2]; 3] = [[-15.4, -1.0], [5.4, 1.0], [10.2, -1.0]];
 /// Подарки в ряд поперёк стола: только прыгать.
 pub const WALLS: [f32; 2] = [-7.2, 17.2];
+/// Лестницы из подарков с пола на стол: x и z нижней ступеньки, куда поднимается. Ступенька: шаг и высота.
+pub const STAIRS: [[f32; 3]; 2] = [[-13.6, 3.7, 1.0], [23.2, 3.7, -1.0]];
+pub const STEP: [f32; 2] = [1.5, 0.75];
 /// Лампы над столами.
 const LAMPS: [f32; 4] = [-17.0, -5.5, 6.5, 18.0];
 /// Подсвечники: у огня холодец тает.
@@ -181,7 +184,7 @@ fn setup(commands: Commands, assets: Res<AssetServer>, mut meshes: ResMut<Assets
     for (at, size) in [([5.2, 6.0, -rz - 4.0], [9.0f32, 13.0, 0.3]), ([0.9, 6.0, -rz - 2.2], [0.3, 13.0, 3.8]), ([9.4, 6.0, -rz - 2.2], [0.3, 13.0, 3.8]), ([5.2, 12.0, -rz - 2.2], [8.6, 0.3, 3.8])] {
         k.c.spawn((Transform::from_translation(at.into()), Mesh3d(meshes.add(Cuboid::new(size[0], size[1], size[2]))), MeshMaterial3d(glow.clone()), NotShadowCaster));
     }
-    k.c.spawn((HerLight, PointLight { intensity: 0.0, range: 20.0, color: Color::srgb(1.0, 0.72, 0.42), radius: 0.4, ..default() }, Transform::from_xyz(5.0, 7.0, -rz - 1.4)));
+    k.c.spawn((HerLight, PointLight { intensity: 0.0, range: 20.0, color: Color::srgb(1.0, 0.72, 0.42), radius: 0.4, ..default() }, Transform::from_xyz(6.6, 8.0, -rz - 2.9)));
 
     // --- мебель
     let turn = std::f32::consts::FRAC_PI_2;
@@ -214,7 +217,7 @@ fn setup(commands: Commands, assets: Res<AssetServer>, mut meshes: ResMut<Assets
         }
     }
     // стулья: ступенька вниз и обратно
-    for (x, z, yaw) in [(-18.5, 4.0, 0.06f32), (-13.7, 4.1, -0.05), (-6.1, 4.0, 0.1), (-16.7, -4.0, 3.2), (-10.5, -4.1, 3.08), (-4.9, -4.0, 3.2), (4.5, 4.0, 0.06), (9.3, 4.1, -0.05), (16.9, 4.0, 0.1), (7.6, -4.0, 3.2), (12.9, -4.1, 3.08), (18.1, -4.0, 3.2)] {
+    for (x, z, yaw) in [(-18.5, 4.0, 0.06f32), (-7.3, 4.0, 0.0), (-16.7, -4.0, 3.2), (-10.5, -4.1, 3.08), (-4.9, -4.0, 3.2), (4.5, 4.0, 0.06), (9.3, 4.1, -0.05), (16.9, 4.0, 0.1), (7.6, -4.0, 3.2), (12.9, -4.1, 3.08), (18.1, -4.0, 3.2)] {
         let root = k.c.spawn((Transform::from_xyz(x, 0.0, z).with_rotation(Quat::from_rotation_y(yaw)), Visibility::default())).id();
         // спинка у модели сзади, сиденьем к столу
         let model = k.show("chair", Vec3::ZERO, std::f32::consts::PI);
@@ -223,7 +226,7 @@ fn setup(commands: Commands, assets: Res<AssetServer>, mut meshes: ResMut<Assets
         }
     }
     // подарки: по ним обратно на стол
-    for (at, yaw, s) in [([-8.05, 0.0, 4.2], 0.1f32, 1.0f32), ([-9.6, 0.0, 4.5], 0.4, 0.7), ([14.95, 0.0, 4.2], 0.1, 1.0), ([13.4, 0.0, 4.5], 0.4, 0.7), ([21.9, 0.0, -4.2], 0.4, 1.0), ([25.9, 0.0, -2.2], 1.0, 0.8)]
+    for (at, yaw, s) in [([14.95, 0.0, 4.2], 0.1f32, 1.0f32), ([13.4, 0.0, 4.5], 0.4, 0.7), ([21.9, 0.0, -4.2], 0.4, 1.0), ([25.9, 0.0, -2.2], 1.0, 0.8)]
         .into_iter()
         // мостик между столами, на ступеньку ниже
         .chain([-1.62f32, 0.0, 1.62].into_iter().flat_map(|z| [([0.5, 0.0, z], 0.03 * z, 1.2f32), ([0.5, 1.56, z], 0.05 - 0.04 * z, 1.2)]))
@@ -234,6 +237,20 @@ fn setup(commands: Commands, assets: Res<AssetServer>, mut meshes: ResMut<Assets
         k.c.entity(e).insert(Transform::from_translation(at.into()).with_rotation(Quat::from_rotation_y(yaw)).with_scale(Vec3::splat(s)));
         let b = k.solid(at, [1.6 * s, 1.3 * s, 1.6 * s]);
         k.c.entity(b).insert(Transform::from_xyz(at[0], at[1] + 0.65 * s, at[2]).with_rotation(Quat::from_rotation_y(yaw)));
+    }
+
+    // лестницы: столбик из i+1 подарков, тело сплошное до пола
+    for [x0, z, dir] in STAIRS {
+        for i in 0..4 {
+            let x = x0 + i as f32 * STEP[0] * dir;
+            for j in 0..=i {
+                let e = k.show("gift", Vec3::ZERO, 0.0);
+                let turn = Quat::from_rotation_y(0.05 * ((i * 3 + j * 5) as f32).sin());
+                k.c.entity(e).insert(Transform::from_xyz(x, j as f32 * STEP[1], z).with_rotation(turn).with_scale(Vec3::new(0.92, STEP[1] / 1.3, 1.44)));
+            }
+            let h = (i + 1) as f32 * STEP[1];
+            k.solid([x, h * 0.5, z], [STEP[0], h, 2.36]);
+        }
     }
 
     let drop = meshes.add(Sphere::new(0.045).mesh().uv(12, 10));
@@ -254,13 +271,13 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
         ("cake", -12.4, 1.2, 0.0, [1.0, 0.36, 1.0]),
         ("carrotcake", -20.4, -1.7, 0.6, [0.95, 0.45, 0.95]),
         ("cucumbers", -10.4, 1.4, 1.4, [1.2, 0.1, 1.8]),
-        ("teapot", 19.2, 1.7, 2.2, [0.8, 0.75, 1.0]),
+        ("teapot", 18.7, -1.9, 2.2, [0.8, 0.75, 1.0]),
         ("board", 7.9, -1.9, 1.3, [1.25, 0.16, 0.85]),
     ] {
         let s = k.stand(name, on(x, z), yaw, size);
         k.c.entity(s).insert(Small);
     }
-    for (x, z) in [(-18.5, 1.85), (-13.7, 1.85), (-10.5, -1.8), (-5.2, 1.8), (3.6, -1.85), (8.9, 1.85), (15.6, -1.85), (19.0, -1.8)] {
+    for (x, z) in [(-18.5, 1.85), (-13.7, 1.85), (-10.5, -1.8), (-5.2, 1.8), (3.6, -1.85), (8.9, 1.85), (15.6, -1.85)] {
         k.plate("plate", on(x, z), x, 0.62, 0.05);
     }
     // сюда лучше не лезть
@@ -300,7 +317,7 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
     for (x, z) in [(-12.1, -1.4), (8.6, 0.9)] {
         k.loose("champagne", on(x, z) + Vec3::Y * 0.01, Quat::IDENTITY, round(0.2, 1.58), 30.0, 0.79);
     }
-    for (x, z) in [(-3.0, -0.9), (19.5, -1.9)] {
+    for (x, z) in [(-3.0, -0.9), (19.9, -2.0)] {
         k.loose("wine", on(x, z) + Vec3::Y * 0.01, Quat::IDENTITY, round(0.19, 1.49), 30.0, 0.745);
     }
     k.loose("salt", on(-18.1, -1.7) + Vec3::Y * 0.01, Quat::from_rotation_y(0.4), Shape::Box(Vec3::new(0.1, 0.255, 0.08)), 4.0, 0.255);
@@ -337,7 +354,7 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
     for (x, z) in [(-17.6, 0.4), (-17.5, -0.9), (-10.8, 0.2), (-9.1, 0.4), (-5.9, 1.9), (-2.3, 1.2), (-2.0, -1.5), (3.0, -1.6), (7.6, 0.1), (11.8, 0.9), (15.3, -1.4), (18.9, 1.5), (19.8, -0.4), (21.7, 0.6)] {
         food(k, "мандарин", "mandarin", on(x, z) + Vec3::Y * 0.2, Quat::from_rotation_y(x * 3.0), Shape::Ball(0.175), 8.0, 0.19);
     }
-    for (x, z) in [(-19.3, 5.9), (-11.3, 6.2), (0.4, 1.0), (0.6, 5.4), (19.9, 4.6), (24.4, 1.4)] {
+    for (x, z) in [(-19.3, 5.9), (-11.3, 6.2), (0.4, 1.0), (0.6, 5.4), (19.9, 5.2), (24.4, 1.4), (-15.4, 4.6), (-16.2, 5.2), (-5.0, 6.4), (3.4, 6.0), (7.0, 5.6), (11.4, 6.2), (16.0, 6.0), (22.0, 5.6), (25.2, 3.2)] {
         food(k, "мандарин", "mandarin", Vec3::new(x, 0.2, z), Quat::from_rotation_y(x), Shape::Ball(0.175), 8.0, 0.19);
     }
     for (x, z) in [(-13.4, -0.9), (-5.9, -1.3), (4.1, 2.0), (15.0, 1.2)] {
@@ -363,7 +380,7 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
         food(k, "вилка", "fork", on(x, z) + Vec3::Y * 0.1, Quat::from_rotation_y(yaw), Shape::Box(Vec3::new(0.08, 0.03, 0.5)), 10.0, 0.3);
     }
     food(k, "дедушкины очки", "glasses", on(-12.1, 0.1) + Vec3::Y * 0.2, Quat::from_rotation_y(0.6), Shape::Box(Vec3::new(0.36, 0.09, 0.3)), 5.0, 0.32);
-    food(k, "пульт от телевизора", "remote", Vec3::new(21.3, 0.2, 3.6), Quat::from_rotation_y(0.7), Shape::Box(Vec3::new(0.15, 0.06, 0.48)), 12.0, 0.4);
+    food(k, "пульт от телевизора", "remote", Vec3::new(21.3, 0.2, 5.4), Quat::from_rotation_y(0.7), Shape::Box(Vec3::new(0.15, 0.06, 0.48)), 12.0, 0.4);
 }
 
 fn hero(k: &mut Kit, meshes: &mut Assets<Mesh>, mats: &mut Assets<StandardMaterial>) {

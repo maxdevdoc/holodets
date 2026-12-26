@@ -36,3 +36,21 @@ for k, x in enumerate(tune):
 for i in range(int(total / beat)):
     if i % 3 != 2: add(i * beat, (174.6, 130.8, 174.6, 116.5)[i // 6 % 4] * (1 if i % 3 == 0 else 1.5), 0.7, 0.16)
 save("music", buf, 0.4)
+
+# студень ползёт по скатерти: тихий шорох. Глоток: короткий тон вниз. Прыжок: дрожь. Без пузырей.
+for n, (sec, cut) in enumerate(((0.42, 0.10), (0.36, 0.08), (0.48, 0.12))):
+    a = b = c = 0.0; s = []
+    for i in range(int(sec * R)):
+        x = random.uniform(-1, 1); a += cut * (x - a); b += cut * (a - b); c += 0.02 * (b - c)
+        s.append((b - c) * math.sin(math.pi * i / (sec * R)) ** 1.6)
+    save(f"swish{n}", s, 0.3)
+ph = 0.0; s = []
+for i in range(int(0.17 * R)):
+    t = i / R; ph += (95 + 150 * math.exp(-t * 26)) / R
+    s.append(math.sin(tau * ph) * min(1, t / 0.008) * (1 - t / 0.17) ** 1.5)
+save("gulp", s, 0.4)
+ph = 0.0; s = []
+for i in range(int(0.5 * R)):
+    t = i / R; ph += (105 + 50 * min(t / 0.12, 1) + 16 * math.sin(tau * 11 * t) * math.exp(-4 * t)) / R
+    s.append((math.sin(tau * ph) + 0.25 * math.sin(2 * tau * ph)) * min(1, t / 0.012) * math.exp(-7 * t) * (0.75 + 0.25 * math.cos(tau * 11 * t)))
+save("boing", s, 0.4)

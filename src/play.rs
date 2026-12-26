@@ -1,6 +1,6 @@
 //! Правила: ползти по столу, впитывать всё, во что вляпался, не попасться псу и уйти в дверь до курантов.
 use crate::jelly::{HALF, Inside, Jelly, State, View, grow};
-use crate::kitchen::{Door, EXIT, ROOM};
+use crate::kitchen::{Door, ROOM};
 use we::advanced::Physics;
 use we::prelude::*;
 
@@ -17,9 +17,9 @@ pub struct Food {
 const NIGHT: f32 = 300.0;
 
 /// Легче этого дверь не выдавить, кг.
-const NEED: f32 = 10.0;
+pub const NEED: f32 = 10.0;
 /// CC BY требует называть авторов в самой игре; полный список в ASSETS.md.
-const CREDITS: &str = "Модели Sketchfab (CC BY 4.0, изменены): пёс spooneystone, еда и скатерть lavaslow, торт topfrank2013, холодильник crazyshroomz, ёлка rhcreations, мандарин LittleNinja, подарки Multipainkiller_Studio, стекло и нож Helindu. Хозяйка: Microsoft Rocketbox (MIT). Остальное CC0: Poly Haven, OpenGameArt.";
+const CREDITS: &str = "Модели Sketchfab (CC BY 4.0, изменены): пёс Tim0, еда и скатерть lavaslow, торт topfrank2013, холодильник crazyshroomz, ёлка rhcreations, мандарин LittleNinja, подарки Multipainkiller_Studio, стекло и нож Helindu. Хозяйка: Microsoft Rocketbox (MIT). Остальное CC0: Poly Haven, OpenGameArt.";
 
 #[derive(Resource, Default)]
 pub struct Game {
@@ -37,7 +37,6 @@ pub struct Game {
     told_cream: bool,
     falls: u32,
     steps: u32,
-    told_door: bool,
     pub over: bool,
     said: f32,
     door_said: f32,
@@ -54,13 +53,14 @@ pub fn build(app: &mut App) {
 fn start(mut commands: Commands, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, mut game: ResMut<Game>, cfg: Res<RunConfig>, mut view: ResMut<View>) {
     game.log = cfg.get("pilot").is_some();
     commands.spawn(SoundFile::music("music.wav").volume(0.16));
-    mixer.preload(&["crawl0.wav", "crawl1.wav", "crawl2.wav", "crawl3.wav", "splat.wav", "jump.wav", "slurp.wav", "chime.wav", "creak.wav", "bark.wav", "bite.wav", "step1.wav", "step2.wav", "step3.wav", "step4.wav", "open.wav", "close.wav", "chop.wav", "fridge.wav"]);
+    mixer.preload(&["swish0.wav", "swish1.wav", "swish2.wav", "splat.wav", "boing.wav", "gulp.wav", "chime.wav", "creak.wav", "bark.wav", "bite.wav", "step1.wav", "step2.wav", "step3.wav", "step4.wav", "open.wav", "close.wav", "chop.wav", "fridge.wav"]);
     ui.menu_button(true);
     ui.action("jump", KeyCode::Space, "Прыг");
     ui.style(
         ".we-panel{background:#2a1512;color:#f7ead8}.we-panel h2{font-size:30px}.we-panel p{color:#dcc4a8}\
          .we-buttons button{background:#a3231d}.we-buttons button:hover{background:#c1302a}\
          .we-label[data-id=clock]{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}\
+         .we-label[data-id=door]{font-size:19px;font-weight:700;color:#ffd27a}.we-label[data-id=she]{font-size:22px;font-weight:700;color:#ffb59e}\
          .we-act[data-id=jump]{width:92px;height:92px;font-size:17px;right:22px!important;bottom:30px!important;background:rgba(163,35,29,.7)}\
          .we-panel[data-id=title]{margin-right:auto;margin-left:5vw;max-width:46vw}.we-shade:has([data-id=title]){background:rgba(4,6,10,.12)}\
          #we-flash,#we-jump{display:none!important}",
@@ -114,7 +114,7 @@ fn trail(mut commands: Commands, time: Res<Time>, s: Res<State>, game: Res<Game>
     commands.spawn((Wet(0.0, k), Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), NotShadowCaster, Transform::from_translation(hit.point + hit.normal * lift).with_rotation(Quat::from_rotation_arc(Vec3::Y, hit.normal)).with_scale(Vec3::new(k, 1.0, k))));
 }
 
-fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, game: Res<Game>, mut intro: ResMut<crate::intro::Intro>) {
+fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, game: Res<Game>, mut intro: ResMut<crate::intro::Intro>, mut hood: ResMut<crate::guide::Hood>) {
     if ui.clicked("go") {
         intro.on = true;
         view.show = false;
@@ -130,11 +130,15 @@ fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, g
     if ui.clicked("resume") {
         ui.close();
     }
+    if ui.clicked("hood") {
+        hood.0 = !hood.0;
+        ui.close();
+    }
     if let Some(v) = ui.slider("volume") {
         mixer.master = v;
     }
     if ui.menu_requested() && game.on {
-        ui.open(Panel::new("pause", "Холодец застыл").text(&bag(&game)).closable().slider("volume", "Громкость", mixer.master).button("resume", "Дрожать дальше").button("again", "Заново").button("authors", "Авторы моделей"));
+        ui.open(Panel::new("pause", "Холодец застыл").text(&bag(&game)).closable().slider("volume", "Громкость", mixer.master).button("resume", "Дрожать дальше").button("again", "Заново").button("hood", if hood.0 { "Закрыть капот" } else { "Что под капотом" }).button("authors", "Авторы моделей"));
     }
 }
 
@@ -220,7 +224,7 @@ pub fn absorb(mut commands: Commands, mut phys: ResMut<Physics>, mut s: ResMut<S
                 }
             }
         }
-        sfx(&mut commands, &game, "slurp.wav", 0.3, 1.3 - 0.9 * f.size);
+        sfx(&mut commands, &game, "gulp.wav", 0.3, 1.25 - 0.9 * f.size);
     }
 }
 
@@ -233,16 +237,19 @@ fn sounds(mut commands: Commands, s: Res<State>, mut game: ResMut<Game>, mut ui:
         // через шаг и каждый раз чуть иначе: ровный повтор утомляет
         if game.steps % 2 == 0 {
             let k = game.steps as usize / 2;
-            sfx(&mut commands, &game, ["crawl0.wav", "crawl1.wav", "crawl2.wav", "crawl3.wav"][k * 7 % 4], 0.2 + 0.05 * (k % 3) as f32, (1.0 + 0.05 * (k % 5) as f32) / s.grown);
+            sfx(&mut commands, &game, ["swish0.wav", "swish1.wav", "swish2.wav"][k * 5 % 3], 0.1 + 0.02 * (k % 3) as f32, (1.0 + 0.05 * (k % 5) as f32) / s.grown);
         }
     }
     if s.jumped {
-        sfx(&mut commands, &game, "jump.wav", 0.22, 1.0 / s.grown);
+        sfx(&mut commands, &game, "boing.wav", 0.25, 1.0 / s.grown);
     }
     if s.landed > 4.5 {
         sfx(&mut commands, &game, "splat.wav", (s.landed / 22.0).min(0.5), 1.1 / s.grown);
         if s.landed > 9.0 {
             game.falls += 1;
+        }
+        // на полу говорит подсказка (guide.rs)
+        if s.landed > 9.0 && s.at.y > 1.5 {
             let lines = ["ШЛЁП.", "Больно не было. Костей нет.", "Из телевизора: «Что это было?»", "Бабушка бы не одобрила.", "Форма потеряна, достоинство тоже."];
             ui.toast(lines[(game.falls as usize - 1) % lines.len()], 2.2);
         }
@@ -275,7 +282,7 @@ pub fn door(mut commands: Commands, time: Res<Time>, s: Res<State>, mut game: Re
 }
 
 #[allow(clippy::too_many_arguments)]
-fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, s: Res<State>, cfg: Res<RunConfig>, view: Res<View>, h: Res<crate::hostess::Hostess>, mut told: Local<bool>, mut fps: Local<f32>) {
+fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, s: Res<State>, cfg: Res<RunConfig>, h: Res<crate::hostess::Hostess>, mut told: Local<bool>, mut fps: Local<f32>) {
     let dt = time.delta_secs();
     if cfg.get("fps").is_some() && dt > 0.0 {
         *fps += (1.0 / dt - *fps) * 0.05;
@@ -297,15 +304,6 @@ fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui
     ui.bar("charge", Anchor::Bottom, "", s.charge);
     if s.charge == 0.0 {
         ui.hide("charge");
-    }
-    let to = (EXIT - s.at).xz();
-    // стрелка к двери относительно взгляда
-    let a = (f32::atan2(-to.x, -to.y) - view.yaw).rem_euclid(std::f32::consts::TAU);
-    let arrow = ["↑", "↖", "←", "↙", "↓", "↘", "→", "↗"][((a / (std::f32::consts::TAU / 8.0)).round() as usize) % 8];
-    ui.label("door", Anchor::TopLeft, &format!("Дверь {arrow} {:.1} м", to.length() * 0.2));
-    if !game.told_door && s.at.y < 1.5 {
-        game.told_door = true;
-        ui.toast("Пол! Пёс рядом. К двери или обратно на стол", 2.5);
     }
     let won = s.at.x > ROOM[0] + 0.4 && s.at.y < 2.0;
     if won || game.eaten_up || game.left == 0.0 {

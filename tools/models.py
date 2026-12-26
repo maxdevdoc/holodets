@@ -650,6 +650,7 @@ def table():
 RX, RZ, TOP = 27.5, 9.0, 13.0  # половины комнаты и высота
 WINDOWS = ((-22.5, -16.5), (-10.5, -4.5), (12.5, 18.5))
 DOOR = (3.2, 6.8)  # дверь хозяйки в той же стене
+IN = 0.03  # наличник закрывает торец стены: грани не лежат в одной плоскости
 
 
 def shell(name, test):
@@ -664,8 +665,9 @@ def shell(name, test):
         box(n, (min(x0, x1), min(y0, y1), z0), (max(x0, x1), max(y0, y1), z1), m, bevel, uv)
     slab("floor", -RX, RX + 4, -RZ, RZ, -0.2, 0.0, floor, 0.16)
     slab("ceil", -RX, RX + 4, -RZ, RZ, TOP, TOP + 0.2, white, 0.2)
-    def wall(axis, at, out, a0, a1, z0, z1):
-        """Стена от a0 до a1: низ крашеный, верх в обоях."""
+    def wall(axis, at, out, a0, a1, z0, z1, trim0=0.0, trim1=0.0):
+        """Стена от a0 до a1: низ крашеный, верх в обоях. trim0/1: насколько раньше кончаются рейки (там наличник двери)."""
+        b0, b1 = a0 + trim0, a1 - trim1
         for lo, hi, m, uv, d in ((z0, min(z1, 4.6), panel, 0.12, 0.0), (max(z0, 4.6), z1, paper, 0.26, 0.0)):
             if hi <= lo:
                 continue
@@ -676,14 +678,14 @@ def shell(name, test):
         if z0 < 4.6 < z1 + 0.1:
             t = 0.07
             if axis == "x":
-                slab("rail", at - out * t, at, a0, a1, 4.52, 4.72, trim, 1, 0.02)
+                slab("rail", at - out * t, at, b0, b1, 4.52, 4.72, trim, 1, 0.02)
             else:
-                slab("rail", a0, a1, at - out * t, at, 4.52, 4.72, trim, 1, 0.02)
+                slab("rail", b0, b1, at - out * t, at, 4.52, 4.72, trim, 1, 0.02)
         if z0 == 0:
             if axis == "x":
-                slab("plinth", at - out * 0.12, at, a0, a1, 0.0, 0.5, trim, 1, 0.03)
+                slab("plinth", at - out * 0.12, at, b0, b1, 0.0, 0.5, trim, 1, 0.03)
             else:
-                slab("plinth", a0, a1, at - out * 0.12, at, 0.0, 0.5, trim, 1, 0.03)
+                slab("plinth", b0, b1, at - out * 0.12, at, 0.0, 0.5, trim, 1, 0.03)
         if z1 == TOP:
             if axis == "x":
                 slab("cornice", at - out * 0.3, at, a0, a1, TOP - 0.35, TOP, white, 1, 0.12)
@@ -695,11 +697,11 @@ def shell(name, test):
     holes = sorted((*WINDOWS, DOOR))
     edge = [-RX, *(x for h in holes for x in h), RX]
     for i in range(0, len(edge), 2):
-        wall("y", RZ, 1, edge[i], edge[i + 1], 0, TOP)
+        wall("y", RZ, 1, edge[i], edge[i + 1], 0, TOP, 0.2 * (edge[i] == DOOR[1]), 0.2 * (edge[i + 1] == DOOR[0]))
     wall("y", RZ, 1, *DOOR, 10.0, TOP)
-    for x0, x1 in ((DOOR[0] - 0.35, DOOR[0]), (DOOR[1], DOOR[1] + 0.35)):
+    for x0, x1 in ((DOOR[0] - 0.35, DOOR[0] + IN), (DOOR[1] - IN, DOOR[1] + 0.35)):
         slab("jamb", x0, x1, RZ - 0.1, RZ + 0.35, 0.0, 10.35, white, 1, 0.05)
-    slab("jamb", DOOR[0] - 0.35, DOOR[1] + 0.35, RZ - 0.1, RZ + 0.35, 10.0, 10.35, white, 1, 0.05)
+    slab("jamb", DOOR[0] - 0.34, DOOR[1] + 0.34, RZ - 0.09, RZ + 0.34, 10.0 - IN, 10.34, white, 1, 0.05)
     slab("floor", DOOR[0] - 2, DOOR[1] + 2.5, RZ, RZ + 4, -0.2, 0.0, floor, 0.16)
     for a, b in WINDOWS:
         wall("y", RZ, 1, a, b, 0, 4.0)
@@ -724,12 +726,12 @@ def shell(name, test):
             bpy.context.view_layer.objects.active = o
             bpy.ops.object.modifier_apply(modifier="s")
     # стена с дверью: проём z мира 3.2..6.8 -> y Blender -6.8..-3.2
-    wall("x", RX, 1, -RZ, -6.8, 0, TOP)
-    wall("x", RX, 1, -3.2, RZ, 0, TOP)
+    wall("x", RX, 1, -RZ, -6.8, 0, TOP, 0, 0.2)
+    wall("x", RX, 1, -3.2, RZ, 0, TOP, 0.2, 0)
     wall("x", RX, 1, -6.8, -3.2, 10.0, TOP)
-    for y0, y1 in ((-7.15, -6.8), (-3.2, -2.85)):
+    for y0, y1 in ((-7.15, -6.8 + IN), (-3.2 - IN, -2.85)):
         slab("jamb", RX - 0.1, RX + 0.35, y0, y1, 0.0, 10.35, white, 1, 0.05)
-    slab("jamb", RX - 0.1, RX + 0.35, -7.15, -2.85, 10.0, 10.35, white, 1, 0.05)
+    slab("jamb", RX - 0.09, RX + 0.34, -7.14, -2.86, 10.0 - IN, 10.34, white, 1, 0.05)
     keep(test)
     save(name, base=False)
 
@@ -752,8 +754,11 @@ def door():
     for z0, z1 in ((0.7, 3.6), (4.6, 9.3)):
         for y0, y1 in ((0.45, 1.6), (1.9, 3.05)):
             for s in (-1, 1):
-                for k, d in ((0.0, 0.13), (0.14, 0.09), (0.24, 0.13)):
-                    box("panel", (min(0, s * d), y0 + k, z0 + k), (max(0, s * d), y1 - k, z1 - k), white, 0.03)
+                # рамка из четырёх реек и филёнка внутри: ни одна грань не лежит на другой
+                w = 0.14
+                x = lambda d: (min(0.05 * s, s * d), max(0.05 * s, s * d))
+                for a, b, c, e, d in ((y0, y1, z0, z0 + w, 0.13), (y0, y1, z1 - w, z1, 0.13), (y0, y0 + w, z0 + 0.02, z1 - 0.02, 0.127), (y1 - w, y1, z0 + 0.02, z1 - 0.02, 0.127), (y0 + 0.26, y1 - 0.26, z0 + 0.26, z1 - 0.26, 0.118)):
+                    box("panel", (x(d)[0], a, c), (x(d)[1], b, e), white, 0.02)
     for s in (-1, 1):
         box("plate", (min(0, s * 0.12), 3.12, 4.3), (max(0, s * 0.12), 3.32, 5.3), brass, 0.02)
         o = lathe("knob", [(0.05, 0.1), (0.05, 0.3), (0.13, 0.34), (0.17, 0.44), (0.13, 0.54), (0.0, 0.57)], brass, 24)
