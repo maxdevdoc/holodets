@@ -71,7 +71,7 @@ fn start(mut commands: Commands, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, m
         view.show = true;
         ui.open(
             Panel::new("title", "Холодец сбежал")
-                .text("23:58. Гости у телевизора, под столом пёс. Он любит холодец.\n\nПолзите по столу до конца, впитывайте всё подряд: дверь тугая, поддастся только с 7 кг. На полу догонит пёс; столкните ему колбасу, и он отстанет.\n\nУслышали шаги: хозяйка идёт проверить стол. Пока она смотрит, не шевелитесь. И не лезьте в торт.\n\nWASD или левый палец: ползти. Держать пробел или «Прыг»: сжаться и прыгнуть.")
+                .text("Доползите по столу до двери и наберите 7 кг: она тугая. На полу пёс, отвлеките его колбасой.\n\nСлышите шаги? Идёт хозяйка. Пока смотрит, замрите. И не лезьте в торт.\n\nWASD или левый палец: ползти. Держать пробел или «Прыг»: прыжок.")
                 .button("go", "Сбежать"),
         );
     }
@@ -124,6 +124,10 @@ fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, m
     if ui.clicked("again") {
         restart();
     }
+    if ui.clicked("authors") {
+        let back = if game.on && !game.over { ("resume", "Дрожать дальше") } else { ("again", "Ещё раз") };
+        ui.open(Panel::new("authors", "Авторы").text(CREDITS).button(back.0, back.1));
+    }
     if ui.clicked("resume") {
         ui.close();
     }
@@ -131,7 +135,7 @@ fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, m
         mixer.master = v;
     }
     if ui.menu_requested() && game.on {
-        ui.open(Panel::new("pause", "Холодец застыл").text(&bag(&game)).closable().slider("volume", "Громкость", mixer.master).button("resume", "Дрожать дальше").button("again", "Обратно в форму (заново)"));
+        ui.open(Panel::new("pause", "Холодец застыл").text(&bag(&game)).closable().slider("volume", "Громкость", mixer.master).button("resume", "Дрожать дальше").button("again", "Заново").button("authors", "Авторы моделей"));
     }
 }
 
@@ -280,7 +284,7 @@ fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui
     }
     if h.done && !*told {
         *told = true;
-        ui.open(Panel::new("end", "Убрали в холодильник").text(&format!("Хозяйка нарезала вас на пять порций и накрыла тарелкой. До завтра.\n\n{}\n\n{CREDITS}", bag(&game))).button("again", "Ещё раз"));
+        ui.open(Panel::new("end", "Убрали в холодильник").text(&format!("Хозяйка нарезала вас на пять порций и накрыла тарелкой. До завтра.\n\n{}", bag(&game))).button("again", "Ещё раз").button("authors", "Авторы моделей"));
     }
     if !game.on || game.over || !s.ready {
         return;
@@ -308,13 +312,13 @@ fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui
     if won || game.eaten_up || game.left == 0.0 {
         game.over = true;
         commands.spawn(SoundFile::interface("chime.wav").volume(0.6));
-        let text = format!("{}\n\nВес: {kg:.1} кг. Впитано: {}. Падений с высоты: {}. Укусов: {}. Вляпались: {}.\n\n{CREDITS}", bag(&game), game.count, game.falls, game.bites, game.stuck);
+        let text = format!("{}\n\nВес: {kg:.1} кг. Впитано: {}. Падений с высоты: {}. Укусов: {}. Вляпались: {}.", bag(&game), game.count, game.falls, game.bites, game.stuck);
         ui.open(if won {
-            Panel::new("end", "Свобода!").text(&format!("Вы сбежали за {:.0} с до курантов. В коридоре светло, гулко, и пёс остался по ту сторону.\n\n{text}", game.left)).button("again", "Ещё раз")
+            Panel::new("end", "Свобода!").text(&format!("Вы сбежали за {:.0} с до курантов. В коридоре светло, гулко, и пёс остался по ту сторону.\n\n{text}", game.left)).button("again", "Ещё раз").button("authors", "Авторы моделей")
         } else if game.eaten_up {
-            Panel::new("end", "Хороший мальчик").text(&format!("Пёс облизывается. От холодца осталась только петрушка.\n\n{text}")).button("again", "Ещё раз")
+            Panel::new("end", "Хороший мальчик").text(&format!("Пёс облизывается. От холодца осталась только петрушка.\n\n{text}")).button("again", "Ещё раз").button("authors", "Авторы моделей")
         } else {
-            Panel::new("end", "С Новым годом").text(&format!("Бьют куранты. Гости вернулись. Вас подали с хреном.\n\n{text}")).button("again", "Ещё раз")
+            Panel::new("end", "С Новым годом").text(&format!("Бьют куранты. Гости вернулись. Вас подали с хреном.\n\n{text}")).button("again", "Ещё раз").button("authors", "Авторы моделей")
         });
     }
 }
