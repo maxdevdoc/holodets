@@ -58,8 +58,11 @@ window.__sorry = function (title, text, detail) {
     try { navigator.clipboard.writeText(u).then(ok, no); } catch (e) { no(); } };
   add('small', detail + '\n' + navigator.userAgent);
 };
+// движок пишет причину падения в консоль, а в ошибке остаётся только «unreachable»
+var cause = '', report = console.error;
+console.error = function () { var t = Array.prototype.join.call(arguments, ' '); if (!cause && /panicked at/.test(t)) cause = t.replace(/^[\s\S]*?panicked at \S*\//, '').split('Stack:')[0].trim().slice(0, 400); report.apply(console, arguments); };
 new MutationObserver(function () { var t = document.getElementById('hud').textContent;
-  if (/^(ERROR|WE-)/.test(t)) window.__sorry('Холодец не застыл', 'Игра не запустилась. Пришлите, пожалуйста, снимок этого экрана.', t.slice(0, 300));
+  if (/^(ERROR|WE-)/.test(t)) window.__sorry('Холодец не застыл', 'Игра не запустилась. Пришлите, пожалуйста, снимок этого экрана.', (cause ? cause + '\n' : '') + t.slice(0, 300));
 }).observe(document.getElementById('hud'), { childList: true, characterData: true, subtree: true });
 </script>
 <script type="module">
