@@ -59,7 +59,7 @@ fn fly(i: Res<Intro>, s: Res<State>, dog: Query<&Transform, (With<Dog>, Without<
             // с морды, чуть сбоку, но не дальше стены
             let (d, turn) = dog.iter().next().map_or((s.at.with_y(0.0), Quat::IDENTITY), |t| (t.translation, t.rotation));
             let ahead = (turn * Vec3::NEG_Z).x.signum();
-            (d + Vec3::new(ahead * (3.0 - 0.7 * ease), 0.8 + 0.5 * ease, 1.5), d + Vec3::Y * 0.85)
+            (d + Vec3::new(ahead * (4.7 - 0.7 * ease), 1.3 + 0.5 * ease, 1.9), d + Vec3::Y * 1.25)
         }
         1 => {
             // ближайшая к холодцу колбаса, за ней внизу пол

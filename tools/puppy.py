@@ -335,10 +335,10 @@ if SHOW:
     for x in arm.animation_data.nla_tracks:
         x.mute = True
 
-# разворот: в игре персонаж смотрит в -Z мира glTF = +Y Blender
+# разворот: персонажи движка в файле смотрят в +Z glTF = -Y Blender
 bpy.context.scene.frame_set(1)
 arm.scale = (SCALE,) * 3
-arm.rotation_euler = (0, 0, -math.pi / 2)
+arm.rotation_euler = (0, 0, math.pi / 2)
 for x in arm.animation_data.nla_tracks:
     x.mute = False
 bpy.ops.object.select_all(action="DESELECT")
