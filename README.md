@@ -6,7 +6,7 @@
 
 Прототип: одна кухня. Нужен браузер с WebGPU: свежий Chrome, Edge или Safari 26.
 
-Сделано на [we-engine](https://github.com/maxdevdoc/we-engine). Движок должен лежать рядом, в `../web-engine`, на коммите `3dbb99e` или новее.
+Сделано на [we-engine](https://github.com/maxdevdoc/we-engine). Движок должен лежать рядом, в `../web-engine`, на коммите `4ec6996` или новее.
 
 ```sh
 (cd ../web-engine && cargo build --release --locked -p we-cluster)   # подготовка моделей
