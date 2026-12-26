@@ -3,6 +3,8 @@
 //!
 //! Флаги страницы: `?play=1` без титула, `?fps=1` счётчик кадров, `?pilot=1` играет сама (проверка и видео).
 mod dog;
+mod goo;
+mod hostess;
 mod jelly;
 mod kitchen;
 mod pilot;
@@ -29,6 +31,8 @@ fn main() {
     kitchen::build(&mut app);
     play::build(&mut app);
     dog::build(&mut app);
+    goo::build(&mut app);
+    hostess::build(&mut app);
     pilot::build(&mut app);
     app.run();
 }

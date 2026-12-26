@@ -16,6 +16,15 @@ pub const START: Vec3 = Vec3::new(-8.2, TABLE, 0.3);
 /// Приоткрытая дверь: сюда и надо.
 pub const EXIT: Vec3 = Vec3::new(16.5, 0.0, 4.2);
 
+/// Салат и торт.
+pub const GOO: [[f32; 2]; 2] = [[-3.9, -1.0], [4.3, 1.0]];
+
+/// Холодильник; дверца на петле, поворот 0 = закрыта.
+#[derive(Component)]
+pub struct Fridge;
+#[derive(Component)]
+pub struct FridgeDoor;
+
 /// Дверь в коридор: тугая, открывается наружу.
 #[derive(Component)]
 pub struct Door {
@@ -42,14 +51,14 @@ pub fn build(app: &mut App) {
     app.add_systems(Startup, setup).add_systems(Update, (clear, flicker));
 }
 
-struct Kit<'a, 'w, 's> {
-    c: Commands<'w, 's>,
+pub struct Kit<'a, 'w, 's> {
+    pub c: Commands<'w, 's>,
     assets: &'a AssetServer,
 }
 
 impl Kit<'_, '_, '_> {
     /// Модель как есть: начало координат снизу посередине.
-    fn show(&mut self, name: &str, at: Vec3, yaw: f32) -> Entity {
+    pub fn show(&mut self, name: &str, at: Vec3, yaw: f32) -> Entity {
         let mesh = self.assets.load(format!("{name}.wecl"));
         self.c.spawn((ClusterMesh(mesh), ClusterMaterial::asset(), Transform::from_translation(at).with_rotation(Quat::from_rotation_y(yaw)))).id()
     }
@@ -147,6 +156,11 @@ fn setup(commands: Commands, assets: Res<AssetServer>, mut meshes: ResMut<Assets
     k.stand("buffet", Vec3::new(-14.25, 0.0, 1.5), turn, [10.1, 11.0, 3.3]);
     k.stand("cabinet", Vec3::new(-2.0, 0.0, -7.1), 0.0, [5.0, 12.8, 3.6]);
     k.stand("stove", Vec3::new(8.9, 0.0, -7.3), 0.0, [2.5, 4.3, 3.2]);
+    let fridge = k.show("fridge", Vec3::new(-15.35, 0.0, -6.3), turn);
+    let leaf = k.show("fridgedoor", Vec3::new(2.06, 0.0, 2.85), 0.0);
+    k.c.entity(leaf).insert((FridgeDoor, ChildOf(fridge)));
+    k.c.entity(fridge).insert(Fridge);
+    k.solid([-14.2, 4.3, -6.3], [3.5, 8.6, 4.3]);
     k.show("pot", Vec3::new(9.5, 4.3, -7.7), 0.7);
     k.show("clock", Vec3::new(8.9, 8.3, -rz + 0.17), 0.0);
     // 176 тысяч треугольников хвои в карте теней не окупаются
@@ -185,6 +199,7 @@ fn setup(commands: Commands, assets: Res<AssetServer>, mut meshes: ResMut<Assets
     let fire = mats.add(StandardMaterial { base_color: Color::BLACK, emissive: LinearRgba::rgb(16.0, 7.5, 1.8), ..default() });
     table(&mut k, &mut rng, drop, fire);
     hero(&mut k, &mut meshes, &mut mats);
+    crate::hostess::place(&mut k, &mut meshes, &mut mats);
 }
 
 fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMaterial>) {
@@ -194,20 +209,26 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
     k.plate("dish", on(START.x, START.z), 0.0, 1.0, 0.05);
     // то, что стоит: коридор из посуды, пройти можно, но виляя
     for (name, x, z, yaw, size) in [
-        ("olivier", -5.3, -1.3, 0.3, [1.45f32, 0.6, 1.45]),
-        ("board", -4.7, 1.6, 0.2, [1.25, 0.16, 0.85]),
+        ("board", -6.9, -1.7, 0.2, [1.25f32, 0.16, 0.85]),
         ("cake", -0.9, 1.2, 0.0, [1.0, 0.36, 1.0]),
-        ("carrotcake", 3.2, -1.6, 0.6, [0.95, 0.45, 0.95]),
+        ("carrotcake", -8.9, -1.7, 0.6, [0.95, 0.45, 0.95]),
         ("cucumbers", 1.9, 1.4, 1.4, [1.2, 0.1, 1.8]),
         ("teapot", 7.3, 1.7, 2.2, [0.8, 0.75, 1.0]),
     ] {
         let s = k.stand(name, on(x, z), yaw, size);
         k.c.entity(s).insert(Small);
     }
-    for (x, z) in [(-7.0, 1.85), (-2.2, 1.85), (5.4, 1.85), (-5.2, -1.95), (1.0, -1.8), (6.4, -1.8)] {
-        if x != -5.2 {
-            k.plate("plate", on(x, z), x, 0.62, 0.05);
-        }
+    for (x, z) in [(-7.0, 1.85), (-2.2, 1.85), (1.0, -1.8), (6.4, -1.8)] {
+        k.plate("plate", on(x, z), x, 0.62, 0.05);
+    }
+    // сюда лучше не лезть
+    for (name, at, r, top, colour, line) in [
+        ("olivier", GOO[0], 1.3, 0.72, [0.9, 0.82, 0.55], "Оливье! Засасывает…"),
+        ("torte", GOO[1], 1.15, 0.7, [0.95, 0.88, 0.8], "Торт. Вы вляпались по самую петрушку"),
+    ] {
+        let e = k.show(name, on(at[0], at[1]), 0.4);
+        k.c.entity(e).insert(crate::goo::Goo { r, top, colour, line, flat: 0.0 });
+        k.c.spawn((Transform::from_translation(on(at[0], at[1]) + Vec3::Y * 0.015), Body::fixed(), Shape::Cylinder { radius: r + 0.3, half_height: 0.015 }, PhysMaterial::GLASS, Small));
     }
     for (x, z, yaw) in [(8.6, 1.9, 0.4), (9.2, -1.8, 2.0)] {
         k.plate("saucer", on(x, z), 0.0, 0.35, 0.05);
@@ -215,7 +236,7 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
         let s = k.solid([x, y + 0.2, z], [0.42, 0.36, 0.42]);
         k.c.entity(s).insert(Small);
     }
-    for (x, z) in [(-3.0, -0.9), (4.8, -1.4)] {
+    for (x, z) in [(-6.0, -2.1), (2.2, -2.05)] {
         let c = k.show("candles", on(x, z), 0.3);
         for (dx, h) in [(-0.53, 1.89), (0.0, 1.98), (0.53, 1.89)] {
             let f = k.c.spawn((Mesh3d(drop.clone()), MeshMaterial3d(fire.clone()), Flame(x + dx), Transform::from_xyz(dx, h, 0.0), NotShadowCaster)).id();
@@ -238,7 +259,7 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
     k.loose("salt", on(-6.6, -1.7) + Vec3::Y * 0.01, Quat::from_rotation_y(0.4), Shape::Box(Vec3::new(0.1, 0.255, 0.08)), 4.0, 0.255);
 
     // --- колбаса для пса: в холодец не лезет, зато сталкивается
-    for (at, yaw) in [(on(-3.6, 2.2), 0.1f32), (on(3.0, 2.15), 0.2), (on(9.6, 1.7), 0.35)] {
+    for (at, yaw) in [(on(-3.6, 2.2), 0.1f32), (on(6.3, 2.2), 0.1), (on(9.6, 1.7), 0.35)] {
         let e = k.loose("salami", at + Vec3::Y * 0.02, Quat::from_rotation_y(yaw), Shape::Box(Vec3::new(0.52, 0.17, 0.17)), 7.0, 0.19);
         k.c.entity(e).insert(Lure::default());
     }
@@ -248,30 +269,37 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
         let e = k.loose(model, at, turn, shape, kg, 0.0);
         k.c.entity(e).insert(Food { name, size, kg });
     };
+    let dry = |x: f32, z: f32| GOO.iter().all(|g| Vec2::new(x, z).distance(Vec2::from(*g)) > 1.6);
     // кубики салата: россыпью вдоль стола, последние десять на полу
-    for i in 0..34 {
-        let p = if i < 24 { on(rng.range(-6.8, 10.4), rng.range(-2.2, 2.2)) + Vec3::Y * 0.7 } else { Vec3::new(rng.range(-9.0, 14.0), 0.3, rng.range(5.6, 7.6)) };
+    for i in 0..44 {
+        let p = if i < 34 { on(rng.range(-6.8, 10.4), rng.range(-2.2, 2.2)) + Vec3::Y * 0.7 } else { Vec3::new(rng.range(-9.0, 14.0), 0.3, rng.range(5.6, 7.6)) };
+        if i < 34 && !dry(p.x, p.z) {
+            continue;
+        }
         food(k, "морковка", "carrot", p, Quat::from_rotation_y(rng.f() * 3.0), Shape::Box(Vec3::splat(0.085)), 2.0, 0.1);
     }
-    for _ in 0..14 {
+    for _ in 0..20 {
         let p = on(rng.range(-6.5, 10.3), rng.range(-2.1, 2.1)) + Vec3::Y * 0.8;
+        if !dry(p.x, p.z) {
+            continue;
+        }
         food(k, "огурец", "slice", p, Quat::from_rotation_z(1.57), Shape::Cylinder { radius: 0.095, half_height: 0.02 }.lying(), 1.5, 0.1);
     }
-    for (x, z) in [(-6.1, 0.4), (-3.7, -0.8), (0.7, 0.2), (2.4, 0.4), (6.0, -0.7), (8.6, 0.9), (9.3, -0.4), (10.2, 0.6)] {
+    for (x, z) in [(-6.1, 0.4), (-6.0, -0.9), (0.7, 0.2), (2.4, 0.4), (6.0, -0.7), (8.6, 0.9), (9.3, -0.4), (10.2, 0.6)] {
         food(k, "мандарин", "mandarin", on(x, z) + Vec3::Y * 0.2, Quat::from_rotation_y(x * 3.0), Shape::Ball(0.175), 8.0, 0.19);
     }
     for (x, z) in [(-7.8, 5.9), (0.2, 6.2), (8.4, 4.6), (12.9, 1.4)] {
         food(k, "мандарин", "mandarin", Vec3::new(x, 0.2, z), Quat::from_rotation_y(x), Shape::Ball(0.175), 8.0, 0.19);
     }
-    for (x, z) in [(-1.9, -0.9), (4.2, 0.9)] {
+    for (x, z) in [(-1.9, -0.9), (6.2, 0.5)] {
         food(k, "лимон", "lemon", on(x, z) + Vec3::Y * 0.22, Quat::from_rotation_z(1.5), Shape::Ball(0.18), 9.0, 0.21);
     }
     food(k, "гранат", "pomegranate", on(8.6, -0.8) + Vec3::Y * 0.3, Quat::IDENTITY, Shape::Ball(0.28), 14.0, 0.3);
     food(k, "луковица", "onion", on(1.4, -0.7) + Vec3::Y * 0.2, Quat::IDENTITY, Shape::Ball(0.175), 7.0, 0.2);
-    for (x, z) in [(-2.2, 1.85), (5.4, 1.85)] {
+    for (x, z) in [(-2.2, 1.85), (6.4, -1.8)] {
         food(k, "круассан", "croissant", on(x, z) + Vec3::Y * 0.3, Quat::from_rotation_y(0.7), Shape::Box(Vec3::new(0.42, 0.13, 0.17)), 6.0, 0.32);
     }
-    food(k, "огурец целиком", "cucumber", on(-3.0, -1.5) + Vec3::Y * 0.2, Quat::from_rotation_y(0.4), Shape::Box(Vec3::new(0.1, 0.11, 0.36)), 6.0, 0.28);
+    food(k, "огурец целиком", "cucumber", on(-1.5, -2.1) + Vec3::Y * 0.2, Quat::from_rotation_y(0.4), Shape::Box(Vec3::new(0.1, 0.11, 0.36)), 6.0, 0.28);
     for (name, model, x, z, r, h) in [("шпроты", "fish", 9.9, -1.2, 0.18, 0.16), ("сгущёнка", "milk", 0.5, 2.0, 0.13, 0.26)] {
         let e = k.loose(model, on(x, z) + Vec3::Y * 0.01, Quat::from_rotation_y(2.0), round(r, h), 8.0, h * 0.5);
         k.c.entity(e).insert(Food { name, size: 0.2, kg: 8.0 });
@@ -279,7 +307,7 @@ fn table(k: &mut Kit, rng: &mut Rng, drop: Handle<Mesh>, fire: Handle<StandardMa
     for (x, z, yaw) in [(-7.9, 1.75, 0.05f32), (-3.1, 1.75, 0.0), (1.9, -1.8, 0.1)] {
         food(k, "вилка", "fork", on(x, z) + Vec3::Y * 0.1, Quat::from_rotation_y(yaw), Shape::Box(Vec3::new(0.08, 0.03, 0.5)), 10.0, 0.3);
     }
-    food(k, "дедушкины очки", "glasses", on(3.0, 0.7) + Vec3::Y * 0.2, Quat::from_rotation_y(0.6), Shape::Box(Vec3::new(0.36, 0.09, 0.3)), 5.0, 0.32);
+    food(k, "дедушкины очки", "glasses", on(-0.6, 0.1) + Vec3::Y * 0.2, Quat::from_rotation_y(0.6), Shape::Box(Vec3::new(0.36, 0.09, 0.3)), 5.0, 0.32);
     food(k, "пульт от телевизора", "remote", Vec3::new(9.8, 0.2, 3.6), Quat::from_rotation_y(0.7), Shape::Box(Vec3::new(0.15, 0.06, 0.48)), 12.0, 0.4);
 }
 

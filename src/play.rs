@@ -17,9 +17,9 @@ pub struct Food {
 const NIGHT: f32 = 120.0;
 
 /// Легче этого дверь не выдавить, кг.
-const NEED: f32 = 6.0;
+const NEED: f32 = 7.0;
 /// CC BY требует называть авторов в самой игре; полный список в ASSETS.md.
-const CREDITS: &str = "Модели Sketchfab (CC BY 4.0, изменены): пёс spooneystone, еда и скатерть lavaslow, ёлка rhcreations, мандарин LittleNinja, подарки Multipainkiller_Studio, стекло Helindu. Остальное CC0: Poly Haven, OpenGameArt.";
+const CREDITS: &str = "Модели Sketchfab (CC BY 4.0, изменены): пёс spooneystone, еда и скатерть lavaslow, торт topfrank2013, холодильник crazyshroomz, ёлка rhcreations, мандарин LittleNinja, подарки Multipainkiller_Studio, стекло и нож Helindu. Хозяйка: Microsoft Rocketbox (MIT). Остальное CC0: Poly Haven, OpenGameArt.";
 
 #[derive(Resource, Default)]
 pub struct Game {
@@ -32,6 +32,9 @@ pub struct Game {
     /// Укусы, и что от холодца ничего не осталось.
     pub bites: u32,
     pub eaten_up: bool,
+    /// Сколько раз вляпался.
+    pub stuck: u32,
+    told_cream: bool,
     falls: u32,
     steps: u32,
     told_door: bool,
@@ -51,7 +54,7 @@ pub fn build(app: &mut App) {
 fn start(mut commands: Commands, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, mut game: ResMut<Game>, cfg: Res<RunConfig>, mut view: ResMut<View>) {
     game.log = cfg.get("pilot").is_some();
     commands.spawn(SoundFile::music("music.wav").volume(0.16));
-    mixer.preload(&["crawl0.wav", "crawl1.wav", "crawl2.wav", "crawl3.wav", "splat.wav", "jump.wav", "slurp.wav", "chime.wav", "creak.wav", "bark.wav", "bite.wav"]);
+    mixer.preload(&["crawl0.wav", "crawl1.wav", "crawl2.wav", "crawl3.wav", "splat.wav", "jump.wav", "slurp.wav", "chime.wav", "creak.wav", "bark.wav", "bite.wav", "step1.wav", "step2.wav", "step3.wav", "step4.wav", "open.wav", "close.wav", "chop.wav", "fridge.wav"]);
     ui.menu_button(true);
     ui.action("jump", KeyCode::Space, "Прыг");
     ui.style(
@@ -68,7 +71,7 @@ fn start(mut commands: Commands, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, m
         view.show = true;
         ui.open(
             Panel::new("title", "Холодец сбежал")
-                .text("23:58. Гости у телевизора, под столом пёс. Он любит холодец.\n\nПолзите по столу до конца, впитывайте всё подряд: дверь тугая, поддастся только с 6 кг. На полу догонит пёс; столкните ему колбасу, и он отстанет.\n\nWASD или левый палец: ползти. Держать пробел или «Прыг»: сжаться и прыгнуть.")
+                .text("23:58. Гости у телевизора, под столом пёс. Он любит холодец.\n\nПолзите по столу до конца, впитывайте всё подряд: дверь тугая, поддастся только с 7 кг. На полу догонит пёс; столкните ему колбасу, и он отстанет.\n\nУслышали шаги: хозяйка идёт проверить стол. Пока она смотрит, не шевелитесь. И не лезьте в торт.\n\nWASD или левый палец: ползти. Держать пробел или «Прыг»: сжаться и прыгнуть.")
                 .button("go", "Сбежать"),
         );
     }
@@ -85,7 +88,7 @@ pub fn sfx(c: &mut Commands, game: &Game, name: &'static str, volume: f32, pitch
 #[derive(Component)]
 struct Wet(f32, f32);
 
-fn trail(mut commands: Commands, time: Res<Time>, s: Res<State>, game: Res<Game>, rays: Rays, mut look: Local<Option<(Handle<Mesh>, Handle<StandardMaterial>)>>, mut meshes: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut wet: Query<(Entity, &mut Wet, &mut Transform), (Without<Walker>, Without<Mover>)>) {
+fn trail(mut commands: Commands, time: Res<Time>, s: Res<State>, game: Res<Game>, rays: Rays, mut look: Local<Option<(Handle<Mesh>, Handle<StandardMaterial>)>>, mut cream: Local<Option<Handle<StandardMaterial>>>, mut meshes: ResMut<Assets<Mesh>>, mut mats: ResMut<Assets<StandardMaterial>>, mut wet: Query<(Entity, &mut Wet, &mut Transform), (Without<Walker>, Without<Mover>)>) {
     for (e, mut w, mut t) in &mut wet {
         w.0 += time.delta_secs() / 10.0;
         let k = w.1 * (1.0 - w.0 * w.0).max(0.0).sqrt();
@@ -100,6 +103,12 @@ fn trail(mut commands: Commands, time: Res<Time>, s: Res<State>, game: Res<Game>
         let m = StandardMaterial { base_color: Color::srgba(0.75, 0.4, 0.12, 0.3), alpha_mode: AlphaMode::Blend, perceptual_roughness: 0.06, reflectance: 0.9, ..default() };
         (meshes.add(Cylinder::new(HALF.x, 0.002)), mats.add(m))
     });
+    let mat = if s.mess > 0.25 {
+        let [r, g, b] = s.mess_colour;
+        cream.get_or_insert_with(|| mats.add(StandardMaterial { base_color: Color::srgba(r, g, b, 0.8), alpha_mode: AlphaMode::Blend, perceptual_roughness: 0.4, ..default() }))
+    } else {
+        mat
+    };
     let lift = 0.004 + 0.0015 * (game.steps % 8) as f32;
     let k = size * s.grown;
     commands.spawn((Wet(0.0, k), Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), NotShadowCaster, Transform::from_translation(hit.point + hit.normal * lift).with_rotation(Quat::from_rotation_arc(Vec3::Y, hit.normal)).with_scale(Vec3::new(k, 1.0, k))));
@@ -154,6 +163,13 @@ pub fn absorb(mut commands: Commands, mut phys: ResMut<Physics>, mut s: ResMut<S
         // мелочь впитывается сразу, большое только большим
         if near > reach || f.size > 0.33 * s.grown + 0.1 {
             continue;
+        }
+        if s.mess > 0.35 {
+            if !game.told_cream {
+                game.told_cream = true;
+                ui.toast("Вы скользкие. Пока не обсохнете, ничего не прилипнет", 3.0);
+            }
+            return;
         }
         taken += 1;
         let n = game.count;
@@ -234,11 +250,11 @@ pub fn weight(g: &Game) -> f32 {
     1.2 + g.kg
 }
 
-fn door(mut commands: Commands, time: Res<Time>, s: Res<State>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, mut q: Query<(&mut Door, &mut Transform)>) {
+pub fn door(mut commands: Commands, time: Res<Time>, s: Res<State>, h: Res<crate::hostess::Hostess>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, mut q: Query<(&mut Door, &mut Transform)>) {
     let Some((mut d, mut t)) = q.iter_mut().next() else { return };
     game.door_said -= time.delta_secs();
     let near = s.at.y < 2.5 && s.at.x > ROOM[0] + 0.1 - HALF.x * s.grown - 0.5 && (s.at.z - 5.0).abs() < 1.9;
-    if d.open == 0.0 && near && game.door_said <= 0.0 {
+    if d.open == 0.0 && h.door == 0.0 && near && game.door_said <= 0.0 {
         let kg = weight(&game);
         game.door_said = 3.0;
         sfx(&mut commands, &game, "creak.wav", 0.5, if kg < NEED { 1.4 } else { 0.9 });
@@ -250,16 +266,21 @@ fn door(mut commands: Commands, time: Res<Time>, s: Res<State>, mut game: ResMut
     }
     if d.open > 0.0 && d.open < 1.0 {
         d.open = (d.open + time.delta_secs() / 0.9).min(1.0);
-        *t = Door::at(1.0 - (1.0 - d.open) * (1.0 - d.open));
     }
+    let k = 1.0 - d.open.max(h.door);
+    *t = Door::at(1.0 - k * k);
 }
 
 #[allow(clippy::too_many_arguments)]
-fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, s: Res<State>, cfg: Res<RunConfig>, view: Res<View>, mut fps: Local<f32>) {
+fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, s: Res<State>, cfg: Res<RunConfig>, view: Res<View>, h: Res<crate::hostess::Hostess>, mut told: Local<bool>, mut fps: Local<f32>) {
     let dt = time.delta_secs();
     if cfg.get("fps").is_some() && dt > 0.0 {
         *fps += (1.0 / dt - *fps) * 0.05;
         ui.label("fps", Anchor::BottomLeft, &format!("{:.0} к/с", *fps));
+    }
+    if h.done && !*told {
+        *told = true;
+        ui.open(Panel::new("end", "Убрали в холодильник").text(&format!("Хозяйка нарезала вас на пять порций и накрыла тарелкой. До завтра.\n\n{}\n\n{CREDITS}", bag(&game))).button("again", "Ещё раз"));
     }
     if !game.on || game.over || !s.ready {
         return;
@@ -287,7 +308,7 @@ fn clock(mut commands: Commands, time: Res<Time>, mut game: ResMut<Game>, mut ui
     if won || game.eaten_up || game.left == 0.0 {
         game.over = true;
         commands.spawn(SoundFile::interface("chime.wav").volume(0.6));
-        let text = format!("{}\n\nВес: {kg:.1} кг. Впитано: {}. Падений с высоты: {}. Укусов: {}.\n\n{CREDITS}", bag(&game), game.count, game.falls, game.bites);
+        let text = format!("{}\n\nВес: {kg:.1} кг. Впитано: {}. Падений с высоты: {}. Укусов: {}. Вляпались: {}.\n\n{CREDITS}", bag(&game), game.count, game.falls, game.bites, game.stuck);
         ui.open(if won {
             Panel::new("end", "Свобода!").text(&format!("Вы сбежали за {:.0} с до курантов. В коридоре светло, гулко, и пёс остался по ту сторону.\n\n{text}", game.left)).button("again", "Ещё раз")
         } else if game.eaten_up {

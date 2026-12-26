@@ -10,7 +10,8 @@ from mathutils import Matrix, Vector, noise
 SRC, OUT, *ONLY = sys.argv[sys.argv.index("--") + 1:]
 OUT = os.path.abspath(OUT)
 SK = {"soviet": "d16e69b830af41b19489ae7a51bf3671", "fir": "50cef26436b949198ab80e0664de15d4", "mandarin": "63e3afa5aaf84935bb9245d94bb79c7d",
-      "gift": "9aadeeb6635440af88606903a06950d8", "glass": "1ea37815fb0145e49487386d6924b341"}
+      "gift": "9aadeeb6635440af88606903a06950d8", "glass": "1ea37815fb0145e49487386d6924b341",
+      "fridge": "ea1ea4d5847b4550bc58ef4107df6f94", "torte": "d1b442b228e6422f8877bab8f8a6bfec", "knives": "7f6df3818e5544c982e8cbbbbcb6305c"}
 
 
 def empty():
@@ -403,30 +404,27 @@ def fork():
 
 @thing
 def olivier():
-    # оливье: горка из кубиков и горошка в деревянной миске
-    ph("wooden_bowl_01")
-    lo, hi = bounds()
-    o = join()
-    o.data.transform(Matrix.Translation(Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))))
-    o.data.transform(Matrix.Scale(1.75 / (hi.x - lo.x), 4))
-    thin(6000)
+    # таз оливье на блюде: в него можно вляпаться. Радиус блюда 1.6, горка 1.3
+    sk("soviet")
+    keep(lambda o: False)
     r = random.Random(7)
     kinds = [(matte("potato", (0.86, 0.74, 0.42), 0.45), 9), (matte("egg", (0.93, 0.9, 0.8), 0.4), 5), (matte("carrot", (0.85, 0.28, 0.04), 0.4), 5),
              (matte("ham", (0.75, 0.33, 0.3), 0.4), 5), (matte("pickle", (0.33, 0.42, 0.1), 0.35), 3), (matte("pea", (0.28, 0.45, 0.07), 0.3), 6)]
     bag = [k for k, (m, n) in enumerate(kinds) for _ in range(n)]
     B = [bmesh.new() for _ in kinds]
-    for _ in range(760):
+    top = lambda q: 0.1 + 0.62 * max(0.0, 1 - q ** 2.6) ** 0.7
+    for _ in range(2100):
         a, q = r.random() * math.tau, math.sqrt(r.random())
-        x, y = q * 0.74 * math.cos(a), q * 0.74 * math.sin(a)
-        z = 0.34 + 0.3 * (1 - q * q) + 0.04 * noise.noise(Vector((x, y, 0)) * 5) - 0.05 * r.random()
+        x, y = q * 1.3 * math.cos(a), q * 1.3 * math.sin(a)
+        z = top(q) + 0.09 * noise.noise(Vector((x, y, 0)) * 2.4) - 0.05 * r.random()
         k = r.choice(bag)
-        M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(r.random() * 6, 4, Vector((r.random() - 0.5, r.random() - 0.5, r.random()))) @ Matrix.Scale(r.uniform(0.8, 1.15), 4)
+        M = Matrix.Translation((x, y, z)) @ Matrix.Rotation(r.random() * 6, 4, Vector((r.random() - 0.5, r.random() - 0.5, r.random()))) @ Matrix.Scale(r.uniform(0.85, 1.25), 4)
         if kinds[k][0].name == "pea":
-            bmesh.ops.create_icosphere(B[k], subdivisions=2, radius=0.042, matrix=M)
+            bmesh.ops.create_icosphere(B[k], subdivisions=2, radius=0.045, matrix=M)
         else:
             t = bmesh.new()
-            bmesh.ops.create_cube(t, size=0.085)
-            bmesh.ops.bevel(t, geom=t.edges[:], offset=0.012, segments=1, affect="EDGES")
+            bmesh.ops.create_cube(t, size=0.095)
+            bmesh.ops.bevel(t, geom=t.edges[:], offset=0.013, segments=1, affect="EDGES")
             t.transform(M)
             me = bpy.data.meshes.new("t")
             t.to_mesh(me)
@@ -436,8 +434,58 @@ def olivier():
         for q in b.faces:
             q.smooth = True
         add("salad", b, m)
-    lathe("mayo", [(0.0, 0.6), (0.3, 0.55), (0.55, 0.44), (0.72, 0.3), (0.74, 0.2)][::-1], matte("mayo", (0.93, 0.87, 0.66), 0.35))
+    n = 14
+    lathe("mayo", [(1.32 * k / n, top(k / n) - 0.03) for k in range(n + 1)][::-1], matte("mayo", (0.93, 0.87, 0.66), 0.35))
+    lathe("dish", [(0.0, 0.03), (1.2, 0.03), (1.45, 0.13), (1.6, 0.17), (1.6, 0.13), (1.3, 0.0), (0.0, 0.0)], matte("china", (0.82, 0.82, 0.78), 0.12))
     save("olivier")
+
+
+@thing
+def torte():
+    # торт с ягодами: сам торт радиусом 1.3, тарелка своя
+    sk("torte")
+    save("torte", 1.62 / 23.77, 1024)
+
+
+def zil(name, test, hinge=None):
+    """Холодильник: дверца отдельно, петля в начале координат, закрытая смотрит вдоль -X."""
+    sk("fridge")
+    keep(lambda o: test(o.name))
+    o = join()
+    if hinge:
+        h = Vector(hinge)
+        far = max((v.co for v in o.data.vertices), key=lambda c: (Vector((c.x, c.y)) - h).length)
+        a = math.atan2(far.y - h.y, far.x - h.x)
+        print("DOOR far", tuple(far), "angle", math.degrees(a))
+        o.data.transform(Matrix.Rotation(math.pi - a, 4, "Z") @ Matrix.Translation((-h.x, -h.y, 0)))
+    # стенки у автора односторонние, а внутрь тоже смотрят
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    d = bmesh.ops.duplicate(b, geom=b.verts[:] + b.edges[:] + b.faces[:])["geom"]
+    bmesh.ops.reverse_faces(b, faces=[f for f in d if isinstance(f, bmesh.types.BMFace)])
+    b.to_mesh(o.data)
+    b.free()
+    save(name, 5.6, 1024, base=False)
+
+
+@thing
+def fridge():
+    zil("fridge", lambda n: "Milk" not in n and "Plane.019" not in n)
+
+
+@thing
+def fridgedoor():
+    zil("fridgedoor", lambda n: "Plane.019" in n, (0.368, -0.509))
+
+
+@thing
+def knife():
+    # поварской нож: ручка в начале координат, лезвие вдоль +X, режет вниз
+    sk("knives")
+    keep(lambda o: o.name.startswith("knife 5"))
+    o = join()
+    o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X") @ Matrix.Rotation(-math.pi / 2, 4, "Z") @ Matrix.Translation((0, -0.35, 0)))
+    save("knife", 2.3, 512, base=False)
 
 
 def cubes(name, colour, size):

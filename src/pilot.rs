@@ -1,4 +1,5 @@
 //! `?pilot=1`: игра играет сама, нажимая те же клавиши, что и человек. Так проверяется, что из кухни можно сбежать.
+//! `?pilot=caught`: не замирает при хозяйке. `?pilot=goo`: лезет в салат и торт. `?alone=1`: хозяйка не приходит.
 //! `?pilot=lose`: сползти на пол и ждать пса. `?pilot=back`: сползти и вернуться на стол по подаркам и стулу.
 use crate::jelly::{State, View};
 use we::bevy::app::PreUpdate;
@@ -8,11 +9,13 @@ use we::prelude::*;
 
 /// Куда ползти: точка на полу или столе и надо ли перед этим прыгнуть (длительность сжатия, с).
 type Leg = ([f32; 2], f32);
-const WAY: [Leg; 14] = [([-6.4, 0.4], 0.0), ([-4.2, 0.3], 0.0), ([-1.9, -0.6], 0.0), ([0.6, -0.1], 0.0), ([1.6, -0.6], 0.0), ([2.8, 0.5], 0.0), ([4.3, 0.7], 0.0), ([6.1, -0.5], 0.0), ([8.3, -0.6], 0.0), ([8.6, 0.6], 0.0), ([9.6, 1.35], 0.0), ([10.1, 0.4], 0.0), ([13.2, 3.4], 0.3), ([18.0, 5.0], 0.0)];
+const WAY: [Leg; 16] = [([-6.4, 0.7], 0.0), ([-4.7, 1.25], 0.0), ([-2.9, 1.3], 0.0), ([-1.9, 0.2], 0.0), ([0.6, -0.1], 0.0), ([1.9, -0.5], 0.0), ([3.0, -1.2], 0.0), ([4.6, -1.35], 0.0), ([6.1, -0.6], 0.0), ([7.0, 0.2], 0.0), ([8.3, -0.6], 0.0), ([8.6, 0.6], 0.0), ([9.6, 1.3], 0.0), ([10.1, 0.4], 0.0), ([13.2, 3.4], 0.3), ([18.0, 5.0], 0.0)];
 /// Отсюда по полу.
-const FLOOR: usize = 12;
+const FLOOR: usize = 14;
 
 const LOSE: [Leg; 2] = [([-9.0, 1.4], 0.0), ([-9.2, 4.6], 0.0)];
+/// Через оба: оливье и торт.
+const GOO: [Leg; 3] = [([-3.9, -1.0], 0.0), ([-0.5, -0.2], 0.0), ([4.3, 0.9], 0.0)];
 const BACK: [Leg; 7] = [([-6.4, 0.4], 0.0), ([-1.1, -0.2], 0.0), ([0.0, 4.4], 0.7), ([1.9, 4.5], 0.5), ([3.4, 4.2], 0.5), ([5.3, 3.9], 0.7), ([5.0, 0.6], 0.7)];
 
 #[derive(Resource, Default)]
@@ -28,11 +31,17 @@ pub fn build(app: &mut App) {
     app.init_resource::<Pilot>().add_systems(PreUpdate, steer.after(InputSystems).run_if(|c: Res<RunConfig>| c.get("pilot").is_some()));
 }
 
-fn steer(time: Res<Time>, cfg: Res<RunConfig>, s: Res<State>, mut p: ResMut<Pilot>, mut view: ResMut<View>, mut keys: ResMut<ButtonInput<KeyCode>>) {
+fn steer(time: Res<Time>, cfg: Res<RunConfig>, h: Res<crate::hostess::Hostess>, game: Res<crate::play::Game>, s: Res<State>, mut p: ResMut<Pilot>, mut view: ResMut<View>, mut keys: ResMut<ButtonInput<KeyCode>>) {
     if !s.ready || view.show {
         return;
     }
     let dt = time.delta_secs().min(0.05);
+    // хозяйка рядом: замереть (а `caught` не замирает)
+    if game.over || h.close() && cfg.get("pilot").as_deref() != Some("caught") {
+        keys.release(KeyCode::KeyW);
+        keys.release(KeyCode::Space);
+        return;
+    }
     p.leg_s += dt;
     p.said += dt;
     if p.said > 1.0 {
@@ -42,6 +51,7 @@ fn steer(time: Res<Time>, cfg: Res<RunConfig>, s: Res<State>, mut p: ResMut<Pilo
     let way: &[Leg] = match cfg.get("pilot").as_deref() {
         Some("lose") => &LOSE,
         Some("back") => &BACK,
+        Some("goo") => &GOO,
         _ => &WAY,
     };
     let escape = way.len() == WAY.len();

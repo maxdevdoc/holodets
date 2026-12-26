@@ -21,3 +21,9 @@ soft $w/bubble_02.ogg jump 1600 -12 0 0.36
 soft $w/bubble_01.ogg slurp 2200 -12 0 0.7
 soft dog-barking-mono/dog_barking_mono.wav bark 2600 -9 0 2.04
 soft dog-grunt/dog-frieda-grunt-96khz-01.flac bite 1800 -11 0 0.58
+# хозяйка: шаги в коридоре, дверь, нож по доске, дверца холодильника
+for i in 1 2 3 4; do soft steps/0$i-footstep.ogg step$i 1100 -9 0 0.33; done
+soft doorset/qubodup-DoorSet/ogg/qubodup-DoorOpen03.ogg open 2200 -11 0 1.2
+soft doorset/qubodup-DoorSet/ogg/qubodup-DoorClose03.ogg close 1500 -11 0 1.0
+soft wood/wood_hit_03.ogg chop 2000 -10 0 0.4
+soft doorset/qubodup-DoorSet/ogg/qubodup-DoorClose07.ogg fridge 1100 -9 0 1.0

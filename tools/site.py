@@ -14,4 +14,6 @@ for f in src.rglob("*"):
         data = data.replace(work, b"/src".ljust(len(work), b"_")).replace(home, b"/home".ljust(len(home), b"_"))
     to.write_bytes(data)
 shutil.copy(src.parent / "ASSETS.md", out / "ASSETS.md")
+(out / "assets-src").mkdir(exist_ok=True)
+shutil.copy(src.parent / "assets-src/hostess-LICENSE.md", out / "assets-src/hostess-LICENSE.md")
 (out / ".nojekyll").touch()

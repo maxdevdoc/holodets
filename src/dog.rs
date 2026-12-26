@@ -88,6 +88,7 @@ fn hunt(
     mut commands: Commands,
     time: Res<Time>,
     mut s: ResMut<State>,
+    h: Res<crate::hostess::Hostess>,
     mut game: ResMut<Game>,
     mut phys: ResMut<Physics>,
     mut ui: ResMut<Ui>,
@@ -105,7 +106,8 @@ fn hunt(
     let nose = here + (t.rotation * Vec3::NEG_Z).xz() * 1.3;
     d.bark -= dt;
     d.busy = false;
-    if game.over {
+    // при хозяйке пёс хороший
+    if game.over || h.looking() {
         m.velocity = Vec2::ZERO;
         return;
     }

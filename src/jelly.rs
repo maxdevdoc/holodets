@@ -49,6 +49,12 @@ pub struct State {
     pub landed: f32,
     pub jumped: bool,
     pub airborne_s: f32,
+    /// Стоит в торте или салате (0..1) и насколько после этого в креме.
+    pub goo: f32,
+    pub mess: f32,
+    pub mess_colour: [f32; 3],
+    /// Не слушается игрока: попался.
+    pub held: bool,
     beat: f32,
     /// Откуда был прошлый шлепок и сколько подряд не продвинули: упёрся в тарелку, значит шлёпать выше.
     beat_at: Vec3,
@@ -220,13 +226,19 @@ fn drive(time: Res<Time>, input: Res<WalkInput>, ui: Res<Ui>, view: Res<View>, m
     s.airborne_s = if s.grounded && !still { 0.0 } else { s.airborne_s + dt };
 
     let (fwd, right) = (Vec3::new(-view.yaw.sin(), 0.0, -view.yaw.cos()), Vec3::new(view.yaw.cos(), 0.0, -view.yaw.sin()));
-    let want = (right * input.movement.x + fwd * input.movement.y).clamp_length_max(1.0);
+    let want = if s.held { Vec3::ZERO } else { (right * input.movement.x + fwd * input.movement.y).clamp_length_max(1.0) };
     let going = want.length() > 0.1;
-    let held = ui.held("jump");
+    let held = ui.held("jump") && !s.held;
+    // в торте вязнет, в креме буксует
+    let grip = (1.0 - 0.5 * s.goo) * (1.0 - 0.3 * s.mess * (1.0 - s.goo));
     let half = HALF * s.grown;
     // узел, зажатый между посудой, может выстрелить: придержать
     for v in &mut body.v {
         *v = v.clamp_length_max(26.0);
+        if s.goo > 0.0 {
+            let k = (-2.4 * s.goo * dt).exp();
+            *v = Vec3::new(v.x * k, if v.y > 0.0 { v.y * k } else { v.y }, v.z * k);
+        }
     }
     let push = |body: &mut SoftBody, f: &dyn Fn(Vec3) -> Vec3| {
         for i in 0..n {
@@ -266,13 +278,13 @@ fn drive(time: Res<Time>, input: Res<WalkInput>, ui: Res<Ui>, view: Res<View>, m
             let slow = (1.0 - vc.dot(want) / 3.6).clamp(0.15, 1.0);
             // и гасит занос вбок, чтобы поворачивать, а не скользить
             let side = Vec3::new(vc.x, 0.0, vc.z) - want * vc.dot(want).max(0.0) / want.length_squared();
-            push(body, &|p| want * (2.9 * k * slow) - side * 0.75 + Vec3::Y * hop * (2.2 + 1.2 * p.dot(want)));
+            push(body, &|p| want * (2.9 * k * slow * grip) - side * 0.75 + Vec3::Y * hop * (1.0 - 0.2 * s.goo) * (2.2 + 1.2 * p.dot(want)));
         }
     } else if !going {
         (s.beat, s.jam) = (0.7, 0.0);
     }
     if !s.grounded && going && vc.xz().dot(want.xz()) < 3.2 {
-        push(body, &|_| want * 7.0 * dt);
+        push(body, &|_| want * 7.0 * grip * dt);
     }
     // прыжок: держать, чтобы сжаться
     if held && s.grounded {
@@ -281,7 +293,7 @@ fn drive(time: Res<Time>, input: Res<WalkInput>, ui: Res<Ui>, view: Res<View>, m
         push(body, &|p| Vec3::new(p.x * 0.25, -(p.y + 1.0) * 0.5, p.z * 0.25) * k);
     } else if s.charge > 0.0 {
         if s.grounded || s.airborne_s < 0.15 {
-            let j = 4.5 + 4.5 * s.charge;
+            let j = (4.5 + 4.5 * s.charge) * (1.0 - 0.45 * s.goo);
             push(body, &|p| Vec3::Y * (j * (1.0 + 0.12 * p.y) - vc.y.min(0.0)) + want * 3.0);
             s.jumped = true;
         }
@@ -315,7 +327,7 @@ fn carry(phys: Res<Physics>, meshes: Res<Assets<Mesh>>, time: Res<Time>, s: Res<
 }
 
 /// Студень виден по толще: на просвет почти прозрачный, к краям густой и тёмный.
-fn tint(phys: Res<Physics>, mut meshes: ResMut<Assets<Mesh>>, jelly: Query<(Entity, &Transform), With<Jelly>>, cam: Query<&Transform, With<WalkerCamera>>) {
+fn tint(phys: Res<Physics>, s: Res<State>, mut meshes: ResMut<Assets<Mesh>>, jelly: Query<(Entity, &Transform), With<Jelly>>, cam: Query<&Transform, With<WalkerCamera>>) {
     let (Some((e, me)), Some(eye)) = (jelly.iter().next(), cam.iter().next()) else { return };
     let Some(mut m) = phys.soft.iter().flatten().find(|b| b.entity == e).and_then(|b| meshes.get_mut(&b.mesh)) else { return };
     let eye = eye.translation - me.translation;
@@ -323,7 +335,12 @@ fn tint(phys: Res<Physics>, mut meshes: ResMut<Assets<Mesh>>, jelly: Query<(Enti
     let c: Vec<[f32; 4]> = p.iter().zip(n).map(|(p, n)| {
         let rim = 1.0 - (eye - Vec3::from(*p)).normalize_or(Vec3::Y).dot(Vec3::from(*n)).clamp(0.0, 1.0);
         let k = rim * rim;
-        [0.72 - 0.2 * k, 0.33 - 0.12 * k, 0.045 - 0.02 * k, 0.25 + 0.62 * k]
+        let own = [0.72 - 0.2 * k, 0.33 - 0.12 * k, 0.045 - 0.02 * k, 0.25 + 0.62 * k];
+        // крем пятнами, снизу гуще
+        let spots = 0.5 + 0.5 * (p[0] * 9.0).sin() * (p[2] * 8.0 + 1.3).cos();
+        let c = (s.mess * (1.7 - 0.9 * (p[1] / (HALF.y * s.grown)) - 0.5 * spots)).clamp(0.0, 1.0);
+        let cream = [s.mess_colour[0], s.mess_colour[1], s.mess_colour[2], 0.97];
+        std::array::from_fn(|i| own[i] + (cream[i] - own[i]) * c)
     }).collect();
     m.insert_attribute(Mesh::ATTRIBUTE_COLOR, c);
 }
