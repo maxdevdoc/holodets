@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 4 4
+layers 1
+mips 3
+alpha 0
+astc dog.fur.normal.astc.ktx2
+bc7 dog.fur.normal.bc7.ktx2
+etc2 dog.fur.normal.etc2.ktx2
+rgba dog.fur.normal.rgba.ktx2

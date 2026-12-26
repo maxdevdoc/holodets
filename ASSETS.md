@@ -1,6 +1,6 @@
 # Ресурсы
 
-Готовые модели лежат в `assets-src/` уже переделанными под игру. Скрипты переделки: `tools/models.py`, `tools/fur.py`, `tools/dog.py`, `tools/hostess.py`, `tools/sounds.sh`.
+Готовые модели лежат в `assets-src/` уже переделанными под игру. Скрипты переделки: `tools/models.py`, `tools/puppy.py`, `tools/hostess.py`, `tools/sounds.sh`.
 
 ## CC BY 4.0 (авторов указывать обязательно)
 
@@ -8,7 +8,7 @@
 
 | Что в игре | Работа и автор | Что изменено |
 |---|---|---|
-| пёс | [Dashshund Dog](https://sketchfab.com/3d-models/cb0abb276cc247f095c0c527db987276), spooneystone | окрас светлее, материал пересчитан, клипы опущены на пол, убран лишний шар |
+| пёс | [Dog](https://sketchfab.com/3d-models/a89b49b3d9c647a8805d8d5287f47f48), Tim0 | модель была неподвижной: скелет, веса и все движения сделаны здесь, шерсть теплее |
 | скатерть, доска, огурцы, салями | [Soviet dinner table Asset (with food and drinks)](https://sketchfab.com/3d-models/d16e69b830af41b19489ae7a51bf3671), lavaslow | взяты отдельные предметы, меньше треугольников и текстуры |
 | ёлка | [Christmas Tree Decorated](https://sketchfab.com/3d-models/50cef26436b949198ab80e0664de15d4), rhcreations | меньше треугольников и текстуры |
 | мандарин | [Mandarin Scan](https://sketchfab.com/3d-models/63e3afa5aaf84935bb9245d94bb79c7d), LittleNinja | меньше треугольников и текстуры |
@@ -25,7 +25,7 @@
 ## CC0
 
 - [Poly Haven](https://polyhaven.com), модели: dining_chair_02, vintage_cabinet_01, painted_wooden_cabinet_02, electric_stove, modern_ceiling_lamp_01, brass_candleholders, wine_bottles_01, lemon, food_pomegranate_01, yellow_onion, croissant, carrot_cake, strawberry_chocolate_cake, round_spectacles, russian_food_cans_01, tea_set_01, pot_enamel_01, wall_clock; текстуры: herringbone_parquet, floral_jacquard, painted_plaster_wall, rough_linen.
-- [OpenGameArt](https://opengameart.org), звуки: «40 CC0 water / splash / slime SFX» и «25 CC0 mud sfx» (rubberduck), «Dog barking mono» (haeldb), «Dog Grunt» и «Door Open, Door Close Set» (qubodup), «Footsteps» (gboxmikefozzy), «100 CC0 metal and wood SFX» (rubberduck). Приглушены и смягчены.
+- [OpenGameArt](https://opengameart.org), звуки: «25 CC0 mud sfx» (rubberduck), «Dog barking mono» (haeldb), «Dog Grunt» и «Door Open, Door Close Set» (qubodup), «Footsteps» (gboxmikefozzy), «100 CC0 metal and wood SFX» (rubberduck). Приглушены и смягчены.
 
 ## Своё
 
