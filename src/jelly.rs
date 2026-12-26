@@ -1,5 +1,5 @@
 //! Тело холодца. Физика мягкого тела в движке; здесь то, что делает его живым: он ползёт короткими шлепками,
-//! сжимается перед прыжком, старается стоять глазами вперёд и растёт от съеденного.
+//! сжимается перед прыжком, старается стоять макушкой вверх и растёт от съеденного.
 use we::advanced::{GovernedCamera, Physics, PhysicsSet, ScaledCamera, SoftBody, WeSet};
 use we::bevy::asset::RenderAssetUsages;
 use we::bevy::mesh::{Indices, PrimitiveTopology};
@@ -11,10 +11,14 @@ use we_physics::xpbd::Embedding;
 pub const HALF: Vec3 = Vec3::new(0.62, 0.42, 0.62);
 
 /// Взгляд вдоль стола, к двери.
-const START_YAW: f32 = 4.4;
+const START_YAW: f32 = 4.66;
 
 #[derive(Component)]
 pub struct Jelly;
+
+/// Посуда и еда: камеру не прижимает.
+#[derive(Component)]
+pub struct Small;
 
 /// Что прилипло или впиталось: держится за решётку тела и трясётся вместе с ним.
 #[derive(Component)]
@@ -25,7 +29,7 @@ pub struct Inside {
     /// Откуда втягивается: доля пути и место в мире.
     pub pull: f32,
     pub from: Vec3,
-    /// Своё (глаза, начинка): растёт вместе с телом.
+    /// Своё (начинка): растёт вместе с телом.
     pub own: bool,
 }
 
@@ -46,6 +50,9 @@ pub struct State {
     pub jumped: bool,
     pub airborne_s: f32,
     beat: f32,
+    /// Откуда был прошлый шлепок и сколько подряд не продвинули: упёрся в тарелку, значит шлёпать выше.
+    beat_at: Vec3,
+    jam: f32,
     turn: Quat,
     was_down: f32,
 }
@@ -57,17 +64,17 @@ pub struct View {
     distance: f32,
     target: Vec3,
     idle: f32,
-    /// Титул: камера смотрит герою в лицо.
+    /// Титул: камера облетает героя.
     pub show: bool,
     back: f32,
 }
 
 pub fn build(app: &mut App) {
     app.insert_resource(State { grown: 1.0, turn: Quat::IDENTITY, up: Vec3::Y, ..default() })
-        .insert_resource(View { yaw: START_YAW, pitch: -0.42, distance: 4.6, target: Vec3::new(0.0, 4.4, 0.0), idle: 0.0, show: false, back: 1.0 })
+        .insert_resource(View { yaw: START_YAW, pitch: -0.42, distance: 4.6, target: crate::kitchen::START, idle: 0.0, show: false, back: 1.0 })
         .add_systems(Startup, camera)
         .add_systems(Update, (feel, drive).chain().after(WeSet::Player).before(PhysicsSet::Step).after(PhysicsSet::Sync))
-        .add_systems(Update, (carry, look).chain().after(PhysicsSet::Writeback));
+        .add_systems(Update, (carry, look, tint).chain().after(PhysicsSet::Writeback));
 }
 
 /// Форма для холодца: круглая, с желобками, кверху уже.
@@ -95,10 +102,12 @@ pub fn mould(half: Vec3) -> Mesh {
             idx.extend([at(r, s), at(r, s + 1), at(r + 1, s), at(r, s + 1), at(r + 1, s + 1), at(r + 1, s)]);
         }
     }
-    let uv = vec![[0.0f32; 2]; pos.len()];
+    let n = pos.len();
+    let uv = vec![[0.0f32; 2]; n];
     let mut m = Mesh::new(PrimitiveTopology::TriangleList, RenderAssetUsages::default());
     m.insert_attribute(Mesh::ATTRIBUTE_POSITION, pos);
     m.insert_attribute(Mesh::ATTRIBUTE_UV_0, uv);
+    m.insert_attribute(Mesh::ATTRIBUTE_COLOR, vec![[1.0f32; 4]; n]);
     m.insert_indices(Indices::U32(idx));
     m.compute_smooth_normals();
     m
@@ -181,6 +190,16 @@ fn drive(time: Res<Time>, input: Res<WalkInput>, ui: Res<Ui>, view: Res<View>, m
         inertia += r.length_squared();
     }
     spin *= 1.5 / inertia;
+    // физика вернула тело к исходному виду (взорвалось в тесноте): поставить туда, где было
+    if s.ready && c.distance(s.at) > 4.0 {
+        let back = s.at + Vec3::Y * 0.6 - c;
+        for i in 0..n {
+            body.x[i] += back;
+            body.x_last[i] += back;
+            body.v[i] = Vec3::ZERO;
+        }
+        return;
+    }
     let up = ay.normalize_or(Vec3::Y);
     let back = (az - up * az.dot(up)).normalize_or(Vec3::Z);
     s.turn = Quat::from_mat3(&we::bevy::math::Mat3::from_cols(up.cross(back), up, back));
@@ -205,13 +224,17 @@ fn drive(time: Res<Time>, input: Res<WalkInput>, ui: Res<Ui>, view: Res<View>, m
     let going = want.length() > 0.1;
     let held = ui.held("jump");
     let half = HALF * s.grown;
+    // узел, зажатый между посудой, может выстрелить: придержать
+    for v in &mut body.v {
+        *v = v.clamp_length_max(26.0);
+    }
     let push = |body: &mut SoftBody, f: &dyn Fn(Vec3) -> Vec3| {
         for i in 0..n {
             body.v[i] += f((body.x[i] - c) / half);
         }
         body.wake();
     };
-    // стоять макушкой вверх и глазами туда, куда ползёт
+    // стоять макушкой вверх и лицом туда, куда ползёт (лица нет, но начинка поворачивается)
     let mut lean = up.cross(Vec3::Y) * if s.grounded { 60.0 } else { 40.0 };
     if up.y < -0.8 {
         lean += back * 20.0;
@@ -236,15 +259,19 @@ fn drive(time: Res<Time>, input: Res<WalkInput>, ui: Res<Ui>, view: Res<View>, m
             s.beat -= 1.0;
             s.crawled = true;
             let k = if input.run { 1.45 } else { 1.0 };
-            let slow = (1.0 - vc.dot(want) / 5.0).clamp(0.2, 1.0);
+            let step = (c - s.beat_at).dot(want);
+            s.jam = if step < 0.3 { (s.jam + 0.5).min(2.0) } else { 0.0 };
+            s.beat_at = c;
+            let hop = k * (1.0 + 0.5 * s.jam);
+            let slow = (1.0 - vc.dot(want) / 3.6).clamp(0.15, 1.0);
             // и гасит занос вбок, чтобы поворачивать, а не скользить
             let side = Vec3::new(vc.x, 0.0, vc.z) - want * vc.dot(want).max(0.0) / want.length_squared();
-            push(body, &|p| want * (3.4 * k * slow) - side * 0.75 + Vec3::Y * k * (2.7 + 1.3 * p.dot(want)));
+            push(body, &|p| want * (2.9 * k * slow) - side * 0.75 + Vec3::Y * hop * (2.2 + 1.2 * p.dot(want)));
         }
     } else if !going {
-        s.beat = 0.7;
+        (s.beat, s.jam) = (0.7, 0.0);
     }
-    if !s.grounded && going && vc.xz().dot(want.xz()) < 4.0 {
+    if !s.grounded && going && vc.xz().dot(want.xz()) < 3.2 {
         push(body, &|_| want * 7.0 * dt);
     }
     // прыжок: держать, чтобы сжаться
@@ -287,8 +314,22 @@ fn carry(phys: Res<Physics>, meshes: Res<Assets<Mesh>>, time: Res<Time>, s: Res<
     }
 }
 
+/// Студень виден по толще: на просвет почти прозрачный, к краям густой и тёмный.
+fn tint(phys: Res<Physics>, mut meshes: ResMut<Assets<Mesh>>, jelly: Query<(Entity, &Transform), With<Jelly>>, cam: Query<&Transform, With<WalkerCamera>>) {
+    let (Some((e, me)), Some(eye)) = (jelly.iter().next(), cam.iter().next()) else { return };
+    let Some(mut m) = phys.soft.iter().flatten().find(|b| b.entity == e).and_then(|b| meshes.get_mut(&b.mesh)) else { return };
+    let eye = eye.translation - me.translation;
+    let (Some(p), Some(n)) = (m.attribute(Mesh::ATTRIBUTE_POSITION).and_then(|a| a.as_float3()), m.attribute(Mesh::ATTRIBUTE_NORMAL).and_then(|a| a.as_float3())) else { return };
+    let c: Vec<[f32; 4]> = p.iter().zip(n).map(|(p, n)| {
+        let rim = 1.0 - (eye - Vec3::from(*p)).normalize_or(Vec3::Y).dot(Vec3::from(*n)).clamp(0.0, 1.0);
+        let k = rim * rim;
+        [0.72 - 0.2 * k, 0.33 - 0.12 * k, 0.045 - 0.02 * k, 0.25 + 0.62 * k]
+    }).collect();
+    m.insert_attribute(Mesh::ATTRIBUTE_COLOR, c);
+}
+
 /// Идёт по настоящему времени: пока открыта панель, время игры стоит.
-fn look(time: Res<Time<we::bevy::time::Real>>, input: Res<WalkInput>, s: Res<State>, rays: Rays, jelly: Query<Entity, With<Jelly>>, mut v: ResMut<View>, mut cam: Query<&mut Transform, (With<WalkerCamera>, Without<Walker>, Without<Mover>)>) {
+fn look(time: Res<Time<we::bevy::time::Real>>, input: Res<WalkInput>, s: Res<State>, rays: Rays, jelly: Query<Entity, With<Jelly>>, small: Query<(), With<Small>>, mut v: ResMut<View>, mut cam: Query<&mut Transform, (With<WalkerCamera>, Without<Walker>, Without<Mover>)>) {
     let Some(mut t) = cam.iter_mut().next() else { return };
     let dt = time.delta_secs().min(0.05);
     v.yaw -= input.look.x * 0.0026;
@@ -322,13 +363,32 @@ fn look(time: Res<Time<we::bevy::time::Real>>, input: Res<WalkInput>, s: Res<Sta
     let eye = v.target + turn * Vec3::Z * (want + 0.3);
     let free = [Vec3::ZERO, Vec3::X * r, Vec3::NEG_X * r, Vec3::Y * r * 0.6, Vec3::NEG_Y * r * 0.5]
         .into_iter()
-        .filter_map(|o| rays.cast_except(me, v.target + turn * o, eye - v.target - turn * o, want + 0.3))
-        .map(|h| (h.distance - 0.3).max(1.3))
+        .filter_map(|o| {
+            // посуда камере не помеха: луч идёт дальше сквозь неё
+            let (mut from, dir) = (v.target + turn * o, (eye - v.target - turn * o).normalize());
+            let mut left = want + 0.3;
+            for _ in 0..5 {
+                let h = rays.cast_except(me, from, dir, left)?;
+                if !h.entity.is_some_and(|e| small.contains(e)) {
+                    return Some(want + 0.3 - left + h.distance);
+                }
+                from = h.point + dir * 0.25;
+                left -= h.distance + 0.25;
+                if left <= 0.0 {
+                    return None;
+                }
+            }
+            None
+        })
+        .map(|d| (d - 0.3).max(1.3))
         .fold(want, f32::min);
     let k = if free < v.distance { 1.0 - (-25.0 * dt).exp() } else { 1.0 - (-3.0 * dt).exp() };
     v.distance += (free - v.distance) * k;
     // прижало к стене: смотреть чуть сверху, а не сквозь героя
-    let turn = Quat::from_euler(EulerRot::YXZ, v.yaw, (v.pitch - 0.7 * (1.0 - v.distance / want).max(0.0)).max(-1.4), 0.0);
+    let above = Quat::from_euler(EulerRot::YXZ, v.yaw, (v.pitch - 0.7 * (1.0 - v.distance / want).max(0.0)).max(-1.4), 0.0);
+    // если над ним не столешница: под столом камера остаётся низко
+    let roof = rays.cast_except(me, v.target, above * Vec3::Z, v.distance + 0.3).is_some_and(|h| !h.entity.is_some_and(|e| small.contains(e)));
+    let turn = if roof { turn } else { above };
     t.translation = v.target + turn * Vec3::Z * v.distance;
     t.rotation = turn;
 }

@@ -10,7 +10,7 @@ publish = false
 poses = "table"
 
 [dependencies]
-we = { path = "../web-engine/crates/we", features = ["audio"] }
+we = { path = "../web-engine/crates/we", features = ["audio", "character"] }
 # доступ к решётке мягкого тела (фасад её пока не отдаёт)
 we-physics = { path = "../web-engine/crates/we-physics" }
 # no features: only lets `#[derive(Component)]` / `#[derive(Resource)]` resolve `bevy::ecs` (versions/features come from `we`)

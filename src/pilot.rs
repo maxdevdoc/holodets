@@ -1,4 +1,5 @@
 //! `?pilot=1`: игра играет сама, нажимая те же клавиши, что и человек. Так проверяется, что из кухни можно сбежать.
+//! `?pilot=lose`: сползти на пол и ждать пса. `?pilot=back`: сползти и вернуться на стол по подаркам и стулу.
 use crate::jelly::{State, View};
 use we::bevy::app::PreUpdate;
 use we::bevy::input::InputSystems;
@@ -6,7 +7,13 @@ use we::bevy::log::info;
 use we::prelude::*;
 
 /// Куда ползти: точка на полу или столе и надо ли перед этим прыгнуть (длительность сжатия, с).
-const WAY: [([f32; 2], f32); 8] = [([-0.3, -0.5], 0.0), ([1.7, -0.9], 0.0), ([3.0, 0.6], 0.0), ([5.4, 0.4], 0.3), ([6.4, 2.6], 0.12), ([7.6, 3.6], 0.0), ([8.4, 4.9], 0.0), ([12.0, 5.0], 0.0)];
+type Leg = ([f32; 2], f32);
+const WAY: [Leg; 14] = [([-6.4, 0.4], 0.0), ([-4.2, 0.3], 0.0), ([-1.9, -0.6], 0.0), ([0.6, -0.1], 0.0), ([1.6, -0.6], 0.0), ([2.8, 0.5], 0.0), ([4.3, 0.7], 0.0), ([6.1, -0.5], 0.0), ([8.3, -0.6], 0.0), ([8.6, 0.6], 0.0), ([9.6, 1.35], 0.0), ([10.1, 0.4], 0.0), ([13.2, 3.4], 0.3), ([18.0, 5.0], 0.0)];
+/// Отсюда по полу.
+const FLOOR: usize = 12;
+
+const LOSE: [Leg; 2] = [([-9.0, 1.4], 0.0), ([-9.2, 4.6], 0.0)];
+const BACK: [Leg; 7] = [([-6.4, 0.4], 0.0), ([-1.1, -0.2], 0.0), ([0.0, 4.4], 0.7), ([1.9, 4.5], 0.5), ([3.4, 4.2], 0.5), ([5.3, 3.9], 0.7), ([5.0, 0.6], 0.7)];
 
 #[derive(Resource, Default)]
 struct Pilot {
@@ -21,7 +28,7 @@ pub fn build(app: &mut App) {
     app.init_resource::<Pilot>().add_systems(PreUpdate, steer.after(InputSystems).run_if(|c: Res<RunConfig>| c.get("pilot").is_some()));
 }
 
-fn steer(time: Res<Time>, s: Res<State>, mut p: ResMut<Pilot>, mut view: ResMut<View>, mut keys: ResMut<ButtonInput<KeyCode>>) {
+fn steer(time: Res<Time>, cfg: Res<RunConfig>, s: Res<State>, mut p: ResMut<Pilot>, mut view: ResMut<View>, mut keys: ResMut<ButtonInput<KeyCode>>) {
     if !s.ready || view.show {
         return;
     }
@@ -32,19 +39,29 @@ fn steer(time: Res<Time>, s: Res<State>, mut p: ResMut<Pilot>, mut view: ResMut<
         p.said = 0.0;
         info!("pilot t={:.1} leg={} at={:.2?} up={:.2} v={:.1} ground={} size={:.2}", time.elapsed_secs(), p.leg, s.at.to_array(), s.up.y, s.speed.length(), s.grounded, s.grown);
     }
-    let Some((to, jump)) = WAY.get(p.leg) else {
+    let way: &[Leg] = match cfg.get("pilot").as_deref() {
+        Some("lose") => &LOSE,
+        Some("back") => &BACK,
+        _ => &WAY,
+    };
+    let escape = way.len() == WAY.len();
+    let Some((to, jump)) = way.get(p.leg) else {
         keys.release(KeyCode::KeyW);
         return;
     };
     // упёрся на полу (в дверь): отползти на открытое место и снова
-    if s.at.y < 1.5 && p.leg_s > 4.0 {
+    if escape && s.at.y < 1.5 && p.leg_s > 4.0 {
         (p.leg_s, p.detour) = (0.0, true);
     }
     // свалился со стола раньше срока: дальше по полу
-    if s.at.y < 3.9 && p.leg < 3 {
-        (p.leg, p.leg_s) = (3, 0.0);
+    if escape && p.leg < FLOOR && s.at.y < 1.5 {
+        (p.leg, p.leg_s) = (FLOOR, 0.0);
     }
-    let to = if p.detour { &[6.2, 3.6] } else { to };
+    // сорвался с подарков: подъём сначала
+    if !escape && p.leg > 3 && s.at.y < 0.9 && p.leg_s > 1.0 {
+        (p.leg, p.leg_s, p.hold) = (2, 0.0, 0.7);
+    }
+    let to = if p.detour { &[13.4, 2.6] } else { to };
     let d = Vec2::from(*to) - s.at.xz();
     let yaw = f32::atan2(-d.x, -d.y);
     let turn = (yaw - view.yaw + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
@@ -53,10 +70,10 @@ fn steer(time: Res<Time>, s: Res<State>, mut p: ResMut<Pilot>, mut view: ResMut<
     // к краю подполз: сжаться и прыгнуть
     // застрял наверху: прыгать, пока не выберется
     let high = s.at.y > 1.5;
-    if high && p.leg_s > 3.0 && p.hold >= 0.5 {
+    if (high || !escape) && p.leg_s > 3.0 && p.hold >= 0.4 {
         (p.leg_s, p.hold) = (1.5, 0.0);
     }
-    let jump = if high && p.leg_s > 3.0 { 0.5 } else { *jump };
+    let jump = if escape && high && p.leg_s > 3.0 { 0.5 } else { *jump };
     if jump > 0.0 && p.hold < jump && p.leg_s > 0.5 && turn.abs() < 0.3 && s.grounded {
         p.hold += dt;
         keys.press(KeyCode::Space);

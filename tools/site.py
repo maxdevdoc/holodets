@@ -13,4 +13,5 @@ for f in src.rglob("*"):
         work = str(src.parent.parent).encode()
         data = data.replace(work, b"/src".ljust(len(work), b"_")).replace(home, b"/home".ljust(len(home), b"_"))
     to.write_bytes(data)
+shutil.copy(src.parent / "ASSETS.md", out / "ASSETS.md")
 (out / ".nojekyll").touch()
