@@ -1,0 +1,7 @@
+/target
+/dist
+/.we
+# машинные пути
+/.cargo
+# делаются скриптом tools/gen-assets.sh
+/web/assets/*.wav
