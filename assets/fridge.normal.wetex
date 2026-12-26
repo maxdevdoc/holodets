@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 4
+mips 8
+alpha 0
+astc fridge.normal.astc.low.ktx2
+bc7 fridge.normal.bc7.low.ktx2
+etc2 fridge.normal.etc2.low.ktx2
+rgba fridge.normal.rgba.low.ktx2
+full fridge.normal.full.wetex

@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 2
+mips 8
+alpha 0
+astc glasses.normal.astc.low.ktx2
+bc7 glasses.normal.bc7.low.ktx2
+etc2 glasses.normal.etc2.low.ktx2
+rgba glasses.normal.rgba.low.ktx2
+full glasses.normal.full.wetex

@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc lemon.base.astc.low.ktx2
+bc7 lemon.base.bc7.low.ktx2
+etc2 lemon.base.etc2.low.ktx2
+rgba lemon.base.rgba.low.ktx2
+full lemon.base.full.wetex

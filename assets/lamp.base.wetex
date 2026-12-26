@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 3
+mips 8
+alpha 0
+astc lamp.base.astc.low.ktx2
+bc7 lamp.base.bc7.low.ktx2
+etc2 lamp.base.etc2.low.ktx2
+rgba lamp.base.rgba.low.ktx2
+full lamp.base.full.wetex

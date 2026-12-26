@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc mandarin.normal.astc.low.ktx2
+bc7 mandarin.normal.bc7.low.ktx2
+etc2 mandarin.normal.etc2.low.ktx2
+rgba mandarin.normal.rgba.low.ktx2
+full mandarin.normal.full.wetex

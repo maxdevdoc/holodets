@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 3
+mips 8
+alpha 0
+astc gift.normal.astc.low.ktx2
+bc7 gift.normal.bc7.low.ktx2
+etc2 gift.normal.etc2.low.ktx2
+rgba gift.normal.rgba.low.ktx2
+full gift.normal.full.wetex

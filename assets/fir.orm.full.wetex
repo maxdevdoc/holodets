@@ -1,0 +1,10 @@
+wetex 1
+kind data
+size 256 256
+layers 24
+mips 9
+alpha 0
+astc fir.orm.astc.ktx2
+bc7 fir.orm.bc7.ktx2
+etc2 fir.orm.etc2.ktx2
+rgba fir.orm.rgba.ktx2

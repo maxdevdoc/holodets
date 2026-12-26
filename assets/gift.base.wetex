@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 3
+mips 8
+alpha 0
+astc gift.base.astc.low.ktx2
+bc7 gift.base.bc7.low.ktx2
+etc2 gift.base.etc2.low.ktx2
+rgba gift.base.rgba.low.ktx2
+full gift.base.full.wetex

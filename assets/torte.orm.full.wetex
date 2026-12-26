@@ -1,0 +1,10 @@
+wetex 1
+kind data
+size 512 512
+layers 2
+mips 10
+alpha 0
+astc torte.orm.astc.ktx2
+bc7 torte.orm.bc7.ktx2
+etc2 torte.orm.etc2.ktx2
+rgba torte.orm.rgba.ktx2

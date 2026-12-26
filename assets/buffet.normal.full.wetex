@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 512 512
+layers 3
+mips 10
+alpha 0
+astc buffet.normal.astc.ktx2
+bc7 buffet.normal.bc7.ktx2
+etc2 buffet.normal.etc2.ktx2
+rgba buffet.normal.rgba.ktx2

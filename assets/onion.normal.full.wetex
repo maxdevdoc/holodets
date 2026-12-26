@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 256 256
+layers 1
+mips 9
+alpha 0
+astc onion.normal.astc.ktx2
+bc7 onion.normal.bc7.ktx2
+etc2 onion.normal.etc2.ktx2
+rgba onion.normal.rgba.ktx2

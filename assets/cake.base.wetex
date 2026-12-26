@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc cake.base.astc.low.ktx2
+bc7 cake.base.bc7.low.ktx2
+etc2 cake.base.etc2.low.ktx2
+rgba cake.base.rgba.low.ktx2
+full cake.base.full.wetex

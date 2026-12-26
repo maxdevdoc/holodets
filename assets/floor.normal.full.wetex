@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 1024 1024
+layers 1
+mips 11
+alpha 0
+astc floor.normal.astc.ktx2
+bc7 floor.normal.bc7.ktx2
+etc2 floor.normal.etc2.ktx2
+rgba floor.normal.rgba.ktx2

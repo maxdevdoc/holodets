@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 1
+mips 8
+alpha 1
+astc fridgedoor.base.astc.low.ktx2
+bc7 fridgedoor.base.bc7.low.ktx2
+etc2 fridgedoor.base.etc2.low.ktx2
+rgba fridgedoor.base.rgba.low.ktx2
+full fridgedoor.base.full.wetex

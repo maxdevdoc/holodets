@@ -1,0 +1,10 @@
+wetex 1
+kind data
+size 512 512
+layers 1
+mips 10
+alpha 0
+astc croissant.orm.astc.ktx2
+bc7 croissant.orm.bc7.ktx2
+etc2 croissant.orm.etc2.ktx2
+rgba croissant.orm.rgba.ktx2

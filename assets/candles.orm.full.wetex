@@ -1,0 +1,10 @@
+wetex 1
+kind data
+size 256 256
+layers 2
+mips 9
+alpha 0
+astc candles.orm.astc.ktx2
+bc7 candles.orm.bc7.ktx2
+etc2 candles.orm.etc2.ktx2
+rgba candles.orm.rgba.ktx2

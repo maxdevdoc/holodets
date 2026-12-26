@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 1024 1024
+layers 2
+mips 11
+alpha 0
+astc table.normal.astc.ktx2
+bc7 table.normal.bc7.ktx2
+etc2 table.normal.etc2.ktx2
+rgba table.normal.rgba.ktx2

@@ -1,0 +1,11 @@
+wetex 1
+kind data
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc cucumber.orm.astc.low.ktx2
+bc7 cucumber.orm.bc7.low.ktx2
+etc2 cucumber.orm.etc2.low.ktx2
+rgba cucumber.orm.rgba.low.ktx2
+full cucumber.orm.full.wetex

@@ -1,0 +1,11 @@
+wetex 1
+kind data
+size 128 128
+layers 3
+mips 8
+alpha 0
+astc buffet.orm.astc.low.ktx2
+bc7 buffet.orm.bc7.low.ktx2
+etc2 buffet.orm.etc2.low.ktx2
+rgba buffet.orm.rgba.low.ktx2
+full buffet.orm.full.wetex

@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 4
+mips 8
+alpha 0
+astc cucumbers.base.astc.low.ktx2
+bc7 cucumbers.base.bc7.low.ktx2
+etc2 cucumbers.base.etc2.low.ktx2
+rgba cucumbers.base.rgba.low.ktx2
+full cucumbers.base.full.wetex

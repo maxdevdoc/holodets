@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 3
+mips 8
+alpha 0
+astc candles.emissive.astc.low.ktx2
+bc7 candles.emissive.bc7.low.ktx2
+etc2 candles.emissive.etc2.low.ktx2
+rgba candles.emissive.rgba.low.ktx2
+full candles.emissive.full.wetex

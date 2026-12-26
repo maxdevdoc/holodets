@@ -1,0 +1,10 @@
+wetex 1
+kind data
+size 512 512
+layers 1
+mips 10
+alpha 0
+astc cabinet.orm.astc.ktx2
+bc7 cabinet.orm.bc7.ktx2
+etc2 cabinet.orm.etc2.ktx2
+rgba cabinet.orm.rgba.ktx2

@@ -1,0 +1,10 @@
+wetex 1
+kind data
+size 256 256
+layers 3
+mips 9
+alpha 0
+astc gift.orm.astc.ktx2
+bc7 gift.orm.bc7.ktx2
+etc2 gift.orm.etc2.ktx2
+rgba gift.orm.rgba.ktx2

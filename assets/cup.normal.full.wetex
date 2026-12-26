@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 512 512
+layers 1
+mips 10
+alpha 0
+astc cup.normal.astc.ktx2
+bc7 cup.normal.bc7.ktx2
+etc2 cup.normal.etc2.ktx2
+rgba cup.normal.rgba.ktx2

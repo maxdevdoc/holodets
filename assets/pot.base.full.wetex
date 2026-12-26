@@ -1,0 +1,10 @@
+wetex 1
+kind color
+size 256 256
+layers 1
+mips 9
+alpha 0
+astc pot.base.astc.ktx2
+bc7 pot.base.bc7.ktx2
+etc2 pot.base.etc2.ktx2
+rgba pot.base.rgba.ktx2

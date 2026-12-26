@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 512 512
+layers 5
+mips 10
+alpha 0
+astc room.normal.astc.ktx2
+bc7 room.normal.bc7.ktx2
+etc2 room.normal.etc2.ktx2
+rgba room.normal.rgba.ktx2

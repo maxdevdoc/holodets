@@ -1,0 +1,1 @@
+export function reload() { const u = new URL(location.href); u.searchParams.set('play', '1'); location.replace(u); }

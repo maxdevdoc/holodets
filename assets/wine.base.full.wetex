@@ -1,0 +1,10 @@
+wetex 1
+kind color
+size 256 256
+layers 4
+mips 9
+alpha 0
+astc wine.base.astc.ktx2
+bc7 wine.base.bc7.ktx2
+etc2 wine.base.etc2.ktx2
+rgba wine.base.rgba.ktx2

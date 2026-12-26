@@ -1,0 +1,10 @@
+wetex 1
+kind data
+size 256 256
+layers 1
+mips 9
+alpha 0
+astc teapot.orm.astc.ktx2
+bc7 teapot.orm.bc7.ktx2
+etc2 teapot.orm.etc2.ktx2
+rgba teapot.orm.rgba.ktx2

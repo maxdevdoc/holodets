@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc dog.body.base.astc.low.ktx2
+bc7 dog.body.base.bc7.low.ktx2
+etc2 dog.body.base.etc2.low.ktx2
+rgba dog.body.base.rgba.low.ktx2
+full dog.body.base.full.wetex

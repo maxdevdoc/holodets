@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc saucer.base.astc.low.ktx2
+bc7 saucer.base.bc7.low.ktx2
+etc2 saucer.base.etc2.low.ktx2
+rgba saucer.base.rgba.low.ktx2
+full saucer.base.full.wetex

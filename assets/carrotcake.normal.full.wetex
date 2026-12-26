@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 512 512
+layers 1
+mips 10
+alpha 0
+astc carrotcake.normal.astc.ktx2
+bc7 carrotcake.normal.bc7.ktx2
+etc2 carrotcake.normal.etc2.ktx2
+rgba carrotcake.normal.rgba.ktx2

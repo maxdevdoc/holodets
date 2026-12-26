@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc fish.base.astc.low.ktx2
+bc7 fish.base.bc7.low.ktx2
+etc2 fish.base.etc2.low.ktx2
+rgba fish.base.rgba.low.ktx2
+full fish.base.full.wetex

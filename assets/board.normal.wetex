@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 7
+mips 8
+alpha 0
+astc board.normal.astc.low.ktx2
+bc7 board.normal.bc7.low.ktx2
+etc2 board.normal.etc2.low.ktx2
+rgba board.normal.rgba.low.ktx2
+full board.normal.full.wetex

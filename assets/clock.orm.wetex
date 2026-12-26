@@ -1,0 +1,11 @@
+wetex 1
+kind data
+size 128 128
+layers 2
+mips 8
+alpha 0
+astc clock.orm.astc.low.ktx2
+bc7 clock.orm.bc7.low.ktx2
+etc2 clock.orm.etc2.low.ktx2
+rgba clock.orm.rgba.low.ktx2
+full clock.orm.full.wetex

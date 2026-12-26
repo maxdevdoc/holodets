@@ -1,0 +1,10 @@
+wetex 1
+kind color
+size 256 256
+layers 7
+mips 9
+alpha 0
+astc board.base.astc.ktx2
+bc7 board.base.bc7.ktx2
+etc2 board.base.etc2.ktx2
+rgba board.base.rgba.ktx2

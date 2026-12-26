@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 512 512
+layers 2
+mips 10
+alpha 0
+astc salami.normal.astc.ktx2
+bc7 salami.normal.bc7.ktx2
+etc2 salami.normal.etc2.ktx2
+rgba salami.normal.rgba.ktx2

@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 2
+mips 8
+alpha 0
+astc slice.normal.astc.low.ktx2
+bc7 slice.normal.bc7.low.ktx2
+etc2 slice.normal.etc2.low.ktx2
+rgba slice.normal.rgba.low.ktx2
+full slice.normal.full.wetex

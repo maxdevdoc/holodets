@@ -1,0 +1,10 @@
+wetex 1
+kind color
+size 256 256
+layers 1
+mips 9
+alpha 0
+astc saucer.base.astc.ktx2
+bc7 saucer.base.bc7.ktx2
+etc2 saucer.base.etc2.ktx2
+rgba saucer.base.rgba.ktx2

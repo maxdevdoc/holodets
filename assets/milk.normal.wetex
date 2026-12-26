@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc milk.normal.astc.low.ktx2
+bc7 milk.normal.bc7.low.ktx2
+etc2 milk.normal.etc2.low.ktx2
+rgba milk.normal.rgba.low.ktx2
+full milk.normal.full.wetex

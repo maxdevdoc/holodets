@@ -1,0 +1,11 @@
+wetex 1
+kind data
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc mandarin.orm.astc.low.ktx2
+bc7 mandarin.orm.bc7.low.ktx2
+etc2 mandarin.orm.etc2.low.ktx2
+rgba mandarin.orm.rgba.low.ktx2
+full mandarin.orm.full.wetex

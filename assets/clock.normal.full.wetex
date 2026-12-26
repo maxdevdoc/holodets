@@ -1,0 +1,10 @@
+wetex 1
+kind normal
+size 256 256
+layers 2
+mips 9
+alpha 0
+astc clock.normal.astc.ktx2
+bc7 clock.normal.bc7.ktx2
+etc2 clock.normal.etc2.ktx2
+rgba clock.normal.rgba.ktx2

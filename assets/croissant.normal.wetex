@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc croissant.normal.astc.low.ktx2
+bc7 croissant.normal.bc7.low.ktx2
+etc2 croissant.normal.etc2.low.ktx2
+rgba croissant.normal.rgba.low.ktx2
+full croissant.normal.full.wetex

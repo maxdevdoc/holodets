@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 4
+mips 8
+alpha 0
+astc fridge.emissive.astc.low.ktx2
+bc7 fridge.emissive.bc7.low.ktx2
+etc2 fridge.emissive.etc2.low.ktx2
+rgba fridge.emissive.rgba.low.ktx2
+full fridge.emissive.full.wetex

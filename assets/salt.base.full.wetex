@@ -1,0 +1,10 @@
+wetex 1
+kind color
+size 256 256
+layers 1
+mips 9
+alpha 0
+astc salt.base.astc.ktx2
+bc7 salt.base.bc7.ktx2
+etc2 salt.base.etc2.ktx2
+rgba salt.base.rgba.ktx2

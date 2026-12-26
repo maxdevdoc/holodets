@@ -1,0 +1,10 @@
+wetex 1
+kind color
+size 256 256
+layers 2
+mips 9
+alpha 0
+astc slice.base.astc.ktx2
+bc7 slice.base.bc7.ktx2
+etc2 slice.base.etc2.ktx2
+rgba slice.base.rgba.ktx2

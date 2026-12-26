@@ -1,0 +1,10 @@
+wetex 1
+kind color
+size 512 512
+layers 1
+mips 10
+alpha 0
+astc fridgedoor.emissive.astc.ktx2
+bc7 fridgedoor.emissive.bc7.ktx2
+etc2 fridgedoor.emissive.etc2.ktx2
+rgba fridgedoor.emissive.rgba.ktx2

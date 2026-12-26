@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 4
+mips 8
+alpha 0
+astc champagne.normal.astc.low.ktx2
+bc7 champagne.normal.bc7.low.ktx2
+etc2 champagne.normal.etc2.low.ktx2
+rgba champagne.normal.rgba.low.ktx2
+full champagne.normal.full.wetex

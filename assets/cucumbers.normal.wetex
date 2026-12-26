@@ -1,0 +1,11 @@
+wetex 1
+kind normal
+size 128 128
+layers 4
+mips 8
+alpha 0
+astc cucumbers.normal.astc.low.ktx2
+bc7 cucumbers.normal.bc7.low.ktx2
+etc2 cucumbers.normal.etc2.low.ktx2
+rgba cucumbers.normal.rgba.low.ktx2
+full cucumbers.normal.full.wetex

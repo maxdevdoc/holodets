@@ -1,0 +1,11 @@
+wetex 1
+kind data
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc saucer.orm.astc.low.ktx2
+bc7 saucer.orm.bc7.low.ktx2
+etc2 saucer.orm.etc2.low.ktx2
+rgba saucer.orm.rgba.low.ktx2
+full saucer.orm.full.wetex

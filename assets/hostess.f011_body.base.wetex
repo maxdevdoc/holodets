@@ -1,0 +1,11 @@
+wetex 1
+kind color
+size 128 128
+layers 1
+mips 8
+alpha 0
+astc hostess.f011_body.base.astc.low.ktx2
+bc7 hostess.f011_body.base.bc7.low.ktx2
+etc2 hostess.f011_body.base.etc2.low.ktx2
+rgba hostess.f011_body.base.rgba.low.ktx2
+full hostess.f011_body.base.full.wetex
