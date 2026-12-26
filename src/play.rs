@@ -65,7 +65,7 @@ fn start(mut commands: Commands, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, m
          .we-panel[data-id=title]{margin-right:auto;margin-left:5vw;max-width:46vw}.we-shade:has([data-id=title]){background:rgba(4,6,10,.12)}\
          #we-flash,#we-jump{display:none!important}",
     );
-    if cfg.get("play").is_some() || cfg.run.is_some() {
+    if cfg.get("play").is_some() || cfg.run.is_some() && cfg.get("title").is_none() {
         game.on = true;
     } else {
         view.show = true;
@@ -114,8 +114,12 @@ fn trail(mut commands: Commands, time: Res<Time>, s: Res<State>, game: Res<Game>
     commands.spawn((Wet(0.0, k), Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), NotShadowCaster, Transform::from_translation(hit.point + hit.normal * lift).with_rotation(Quat::from_rotation_arc(Vec3::Y, hit.normal)).with_scale(Vec3::new(k, 1.0, k))));
 }
 
-fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, game: Res<Game>, mut intro: ResMut<crate::intro::Intro>, mut hood: ResMut<crate::guide::Hood>) {
-    if ui.clicked("go") {
+fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, game: Res<Game>, mut intro: ResMut<crate::intro::Intro>, mut hood: ResMut<crate::guide::Hood>, cfg: Res<RunConfig>, warm: Res<crate::warm::Warm>, time: Res<Time<we::bevy::time::Real>>, mut waited: Local<f32>) {
+    // ?title=1: проверка без пальца, титул сам уходит в пролёт
+    let test = cfg.get("title").is_some() && view.show && warm.done;
+    *waited += if test { time.delta_secs() } else { 0.0 };
+    let auto = test && *waited > 2.0;
+    if ui.clicked("go") || auto {
         intro.on = true;
         view.show = false;
         ui.close();

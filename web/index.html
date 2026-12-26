@@ -12,8 +12,12 @@
      snapshot upload live in the engine (crates/we/src/web.rs). Keep the canvas id `we` and the import names. -->
 <style>html,body{margin:0;height:100%;background:#05060c;color:#cde;font:12px -apple-system,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #we{width:100vw;height:100dvh;display:block;touch-action:none;outline:none}
-#hud{position:fixed;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));white-space:pre;pointer-events:none;text-shadow:0 0 3px #000}</style>
-</head><body><canvas id="we" tabindex="0"></canvas><div id="hud">loading…</div>
+#hud{position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));white-space:pre;pointer-events:none;text-shadow:0 0 3px #000}
+#cold{position:fixed;inset:0;z-index:50;background:#05060c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:16px;text-align:center;transition:opacity .3s}
+#cold i{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,210,122,.25);border-top-color:#ffd27a;animation:we-spin 1s linear infinite;will-change:transform}
+#cold p{margin:0;max-width:20em;line-height:1.4;opacity:0;animation:we-late .6s 5s forwards;will-change:opacity}
+@keyframes we-spin{to{transform:rotate(360deg)}}@keyframes we-late{to{opacity:.85}}</style>
+</head><body><canvas id="we" tabindex="0"></canvas><div id="hud">loading…</div><div id="cold"><i></i><p>Холодец застывает.<br>В первый раз это до минуты, потом несколько секунд</p></div>
 <script>
 // Boot probe, plain ES5 and first on the page: proves the page loaded and JS runs, before any module or wasm.
 // If the engine never starts, `we run` still gets `shell` + `stall` beacons (WE-0309 when even `shell` is missing).
@@ -40,6 +44,10 @@
   }, after * 1000); }
   stall(15); stall(45);
 })();
+</script>
+<script>
+// ошибка движка важнее заставки
+new MutationObserver(function () { var h = document.getElementById('hud'), c = document.getElementById('cold'); if (c && /^(ERROR|WE-)/.test(h.textContent)) c.remove(); }).observe(document.getElementById('hud'), { childList: true, characterData: true, subtree: true });
 </script>
 <script type="module">
 window.__weShell && window.__weShell.beacon('module-start');

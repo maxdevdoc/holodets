@@ -8,7 +8,7 @@ use we::prelude::*;
 
 /// Стрелка над целью и точки дорожки к ней.
 #[derive(Component)]
-struct Pointer;
+pub struct Pointer;
 #[derive(Component)]
 struct Dot(usize);
 

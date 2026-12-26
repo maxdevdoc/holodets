@@ -18,8 +18,13 @@ fn load(mut commands: Commands, assets: Res<AssetServer>, cfg: Res<RunConfig>) {
 }
 
 /// Файл пришёл: ровный свет больше не нужен, обычным материалам (холодец, пёс, хозяйка) тот же куб отражений.
-fn shine(mut commands: Commands, gov: Res<QualityGovernor>, light: Option<Res<BakedLight>>, files: Res<Assets<BakedLightAsset>>, mut air: ResMut<Atmosphere>, cam: Query<Entity, With<WalkerCamera>>, mut done: Local<bool>) {
+fn shine(mut commands: Commands, gov: Res<QualityGovernor>, light: Option<Res<BakedLight>>, files: Res<Assets<BakedLightAsset>>, mut air: ResMut<Atmosphere>, cam: Query<Entity, With<WalkerCamera>>, mut done: Local<bool>, mut seen: Local<u8>) {
     let (false, Some(cam), Some(a)) = (*done, cam.iter().next(), light.as_ref().and_then(|l| files.get(&l.asset))) else { return };
+    // картинки должны успеть попасть на видеокарту, иначе на кадр отражений нет и материалы собираются заново
+    *seen += 1;
+    if *seen < 4 {
+        return;
+    }
     *done = true;
     air.ambient_brightness = 0.0;
     commands.entity(cam).insert(EnvironmentMapLight { diffuse_map: a.diffuse.clone(), specular_map: a.specular.clone(), intensity: 0.7, ..default() }).insert(Exposure { ev100: 9.0 });

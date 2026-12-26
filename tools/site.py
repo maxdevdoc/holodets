@@ -1,5 +1,5 @@
 """python3 tools/site.py <куда>: копия dist/ для GitHub Pages: без .br/.gz и без путей сборочной машины внутри wasm."""
-import pathlib, shutil, sys
+import hashlib, pathlib, shutil, sys
 src, out = pathlib.Path(__file__).resolve().parent.parent / "dist", pathlib.Path(sys.argv[1])
 home = str(pathlib.Path.home()).encode()
 for f in src.rglob("*"):
@@ -16,4 +16,13 @@ for f in src.rglob("*"):
 shutil.copy(src.parent / "ASSETS.md", out / "ASSETS.md")
 (out / "assets-src").mkdir(exist_ok=True)
 shutil.copy(src.parent / "assets-src/hostess-LICENSE.md", out / "assets-src/hostess-LICENSE.md")
+# кэш у игроков называется по содержимому файлов: иначе после обновления им достаются старые модели
+mark = hashlib.sha256()
+for f in sorted((out / "assets").rglob("*")):
+    if f.is_file():
+        mark.update(f.name.encode() + f.read_bytes())
+sw = out / "sw.js"
+text = sw.read_text()
+assert "'we-1'" in text
+sw.write_text(text.replace("'we-1'", f"'holodets-{mark.hexdigest()[:10]}'"))
 (out / ".nojekyll").touch()

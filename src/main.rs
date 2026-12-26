@@ -12,6 +12,7 @@ mod kitchen;
 mod light;
 mod pilot;
 mod play;
+mod warm;
 
 use we::prelude::*;
 
@@ -40,5 +41,6 @@ fn main() {
     hostess::build(&mut app);
     intro::build(&mut app);
     pilot::build(&mut app);
+    warm::build(&mut app);
     app.run();
 }
