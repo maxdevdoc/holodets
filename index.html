@@ -16,6 +16,7 @@
 #cold{position:fixed;inset:0;z-index:50;background:#05060c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-size:16px;text-align:center;transition:opacity .3s}
 #cold i{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,210,122,.25);border-top-color:#ffd27a;animation:we-spin 1s linear infinite;will-change:transform}
 #cold p{margin:0;max-width:20em;line-height:1.4;opacity:0;animation:we-late .6s 5s forwards;will-change:opacity}
+#cold h1{font-size:24px;margin:0;color:#ffd27a}#cold div{max-width:34em;padding:0 20px;line-height:1.45}#cold button{font:600 16px system-ui;color:#f7ead8;background:#a3231d;border:0;border-radius:12px;padding:12px 20px}#cold small{max-width:90vw;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;opacity:.6;-webkit-user-select:text;user-select:text}
 @keyframes we-spin{to{transform:rotate(360deg)}}@keyframes we-late{to{opacity:.85}}</style>
 </head><body><canvas id="we" tabindex="0"></canvas><div id="hud">loading…</div><div id="cold"><i></i><p>Холодец застывает.<br>В первый раз это до минуты, потом несколько секунд</p></div>
 <script>
@@ -46,12 +47,31 @@
 })();
 </script>
 <script>
-// ошибка движка важнее заставки
-new MutationObserver(function () { var h = document.getElementById('hud'), c = document.getElementById('cold'); if (c && /^(ERROR|WE-)/.test(h.textContent)) c.remove(); }).observe(document.getElementById('hud'), { childList: true, characterData: true, subtree: true });
+// Вместо технической ошибки: что случилось, что сделать и по чему это чинить (текст виден на снимке экрана)
+window.__sorry = function (title, text, detail) {
+  var c = document.getElementById('cold'); if (!c || c.dataset.sorry) return; c.dataset.sorry = '1';
+  c.textContent = ''; document.getElementById('hud').textContent = '';
+  function add(tag, t) { var e = document.createElement(tag); e.textContent = t; c.appendChild(e); return e; }
+  add('h1', title); add('div', text);
+  add('button', 'Скопировать ссылку').onclick = function () { var b = this, u = location.origin + location.pathname;
+    function ok() { b.textContent = 'Скопировано'; } function no() { b.textContent = u; }
+    try { navigator.clipboard.writeText(u).then(ok, no); } catch (e) { no(); } };
+  add('small', detail + '\n' + navigator.userAgent);
+};
+new MutationObserver(function () { var t = document.getElementById('hud').textContent;
+  if (/^(ERROR|WE-)/.test(t)) window.__sorry('Холодец не застыл', 'Игра не запустилась. Пришлите, пожалуйста, снимок этого экрана.', t.slice(0, 300));
+}).observe(document.getElementById('hud'), { childList: true, characterData: true, subtree: true });
 </script>
 <script type="module">
 window.__weShell && window.__weShell.beacon('module-start');
-try {
+// есть ли видеокарта для WebGPU: без неё движок падает с непонятной ошибкой
+let gpu = null, why = 'navigator.gpu нет';
+if (navigator.gpu) { why = 'адаптера нет'; try { gpu = await navigator.gpu.requestAdapter(); } catch (e) { why = String(e); } }
+if (!gpu) window.__sorry('Этот браузер не потянет холодец', /Android/.test(navigator.userAgent)
+  ? 'Игре нужен WebGPU, а здесь его нет. Скопируйте ссылку и откройте в свежем Chrome, не внутри Telegram. Нужен Android 12 или новее. Если это уже Chrome, телефон не поддерживает WebGPU, попробуйте с компьютера.'
+  : /iPhone|iPad/.test(navigator.userAgent) ? 'Игре нужен WebGPU, а здесь его нет. Нужна iOS 26 или новее.'
+  : 'Игре нужен WebGPU, а здесь его нет. Откройте ссылку в свежем Chrome, Edge или Safari 26.', 'WebGPU: ' + why);
+else try {
   const mod = await import('./holodets.js');
   window.__weShell && window.__weShell.beacon('js-loaded');
   await mod.default({ module_or_path: new URL('./holodets_bg.wasm', import.meta.url) });
