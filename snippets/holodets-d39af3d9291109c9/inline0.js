@@ -1,1 +1,1 @@
-export function reload() { const u = new URL(location.href); u.searchParams.set('play', '1'); location.replace(u); }
+export function uncover() { const c = document.getElementById('cold'); if (c) { c.style.opacity = '0'; c.style.pointerEvents = 'none'; setTimeout(() => c.remove(), 350); } }

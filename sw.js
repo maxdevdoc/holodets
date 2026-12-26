@@ -1,7 +1,7 @@
 // `we` PWA service worker: offline after the first visit. Network-first for the app shell and wasm (a new
 // `we build web` is picked up on the next load), cache-first for assets/. Bump VERSION to drop old caches.
 // Not registered during `we run` (URLs with ?run=) so measurements never come from a stale cache.
-const VERSION = 'we-1';
+const VERSION = 'holodets-061c928ae7';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
