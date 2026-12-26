@@ -9,14 +9,21 @@ use we::prelude::*;
 
 /// Куда ползти: точка на полу или столе и надо ли перед этим прыгнуть (длительность сжатия, с).
 type Leg = ([f32; 2], f32);
-const WAY: [Leg; 16] = [([-6.4, 0.7], 0.0), ([-4.7, 1.25], 0.0), ([-2.9, 1.3], 0.0), ([-1.9, 0.2], 0.0), ([0.6, -0.1], 0.0), ([1.9, -0.5], 0.0), ([3.0, -1.2], 0.0), ([4.6, -1.35], 0.0), ([6.1, -0.6], 0.0), ([7.0, 0.2], 0.0), ([8.3, -0.6], 0.0), ([8.6, 0.6], 0.0), ([9.6, 1.3], 0.0), ([10.1, 0.4], 0.0), ([13.2, 3.4], 0.3), ([18.0, 5.0], 0.0)];
+const WAY: [Leg; 35] = [
+    ([-17.9, 0.7], 0.0), ([-16.2, 1.25], 0.0), ([-14.4, 1.0], 0.0), ([-13.4, -0.8], 0.0), ([-11.0, -0.1], 0.0), ([-9.6, -0.6], 0.0), ([-8.7, 0.3], 0.0),
+    // через подарки, между свечами, потом через дыру между столами
+    ([-5.6, 0.3], 0.6), ([-4.5, -0.1], 0.0), ([-2.5, 0.9], 0.0), ([-2.3, -1.1], 0.0), ([-1.4, 0.0], 0.0), ([0.5, 0.0], 0.2), ([2.9, -0.1], 0.5),
+    ([4.0, 1.7], 0.0), ([3.6, 0.0], 0.0), ([3.4, -1.3], 0.0), ([5.3, -1.45], 0.0), ([7.0, -0.2], 0.0), ([7.8, 1.0], 0.0), ([10.0, 1.4], 0.0), ([11.8, 1.5], 0.0), ([11.8, 0.2], 0.0), ([13.1, 0.05], 0.0), ([15.2, 1.2], 0.0), ([15.4, -1.2], 0.0), ([15.5, 0.6], 0.0),
+    ([18.8, 0.2], 0.6), ([19.9, -0.8], 0.0), ([19.0, 1.4], 0.0), ([20.1, 0.7], 0.0), ([21.3, 1.0], 0.0), ([21.6, 0.4], 0.0),
+    ([24.7, 3.4], 0.3), ([29.5, 5.0], 0.0),
+];
 /// Отсюда по полу.
-const FLOOR: usize = 14;
+const FLOOR: usize = 33;
 
-const LOSE: [Leg; 2] = [([-9.0, 1.4], 0.0), ([-9.2, 4.6], 0.0)];
-/// Через оба: оливье и торт.
-const GOO: [Leg; 3] = [([-3.9, -1.0], 0.0), ([-0.5, -0.2], 0.0), ([4.3, 0.9], 0.0)];
-const BACK: [Leg; 7] = [([-6.4, 0.4], 0.0), ([-1.1, -0.2], 0.0), ([0.0, 4.4], 0.7), ([1.9, 4.5], 0.5), ([3.4, 4.2], 0.5), ([5.3, 3.9], 0.7), ([5.0, 0.6], 0.7)];
+const LOSE: [Leg; 2] = [([-20.5, 1.4], 0.0), ([-20.7, 4.6], 0.0)];
+/// Через всё липкое: оливье.
+const GOO: [Leg; 3] = [([-15.4, -1.0], 0.0), ([-12.0, -0.2], 0.0), ([-7.6, 0.2], 0.0)];
+const BACK: [Leg; 7] = [([-17.9, 0.4], 0.0), ([-12.6, -0.2], 0.0), ([-11.5, 4.4], 0.7), ([-9.6, 4.5], 0.5), ([-8.1, 4.2], 0.5), ([-6.2, 3.9], 0.7), ([-6.5, 0.6], 0.7)];
 
 #[derive(Resource, Default)]
 struct Pilot {
@@ -32,7 +39,7 @@ pub fn build(app: &mut App) {
 }
 
 fn steer(time: Res<Time>, cfg: Res<RunConfig>, h: Res<crate::hostess::Hostess>, game: Res<crate::play::Game>, s: Res<State>, mut p: ResMut<Pilot>, mut view: ResMut<View>, mut keys: ResMut<ButtonInput<KeyCode>>) {
-    if !s.ready || view.show {
+    if !s.ready || view.show || !game.on {
         return;
     }
     let dt = time.delta_secs().min(0.05);
@@ -71,7 +78,7 @@ fn steer(time: Res<Time>, cfg: Res<RunConfig>, h: Res<crate::hostess::Hostess>, 
     if !escape && p.leg > 3 && s.at.y < 0.9 && p.leg_s > 1.0 {
         (p.leg, p.leg_s, p.hold) = (2, 0.0, 0.7);
     }
-    let to = if p.detour { &[13.4, 2.6] } else { to };
+    let to = if p.detour { &[24.9, 2.6] } else { to };
     let d = Vec2::from(*to) - s.at.xz();
     let yaw = f32::atan2(-d.x, -d.y);
     let turn = (yaw - view.yaw + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI;
@@ -83,12 +90,16 @@ fn steer(time: Res<Time>, cfg: Res<RunConfig>, h: Res<crate::hostess::Hostess>, 
     if (high || !escape) && p.leg_s > 3.0 && p.hold >= 0.4 {
         (p.leg_s, p.hold) = (1.5, 0.0);
     }
-    let jump = if escape && high && p.leg_s > 3.0 { 0.5 } else { *jump };
+    let jump = if escape && high && p.leg_s > 3.0 { jump.max(0.5) } else { *jump };
     if jump > 0.0 && p.hold < jump && p.leg_s > 0.5 && turn.abs() < 0.3 && s.grounded {
         p.hold += dt;
         keys.press(KeyCode::Space);
     } else {
         keys.release(KeyCode::Space);
+    }
+    // через дыру: заряжать стоя, иначе уползёт с края
+    if jump >= 0.7 && p.hold < jump {
+        keys.release(KeyCode::KeyW);
     }
     if d.length() < 0.55 || p.leg_s > 14.0 {
         info!("pilot leg {} {} after {:.1} s at {:.2?}", p.leg, if d.length() < 0.55 { "ok" } else { "GAVE UP" }, p.leg_s, s.at.to_array());

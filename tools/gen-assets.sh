@@ -23,5 +23,5 @@ one() {
   echo "$1"
 }
 if [ "${1:-}" = one ]; then one "$2"; exit; fi
-[ $# -gt 0 ] || { set -- $(cd "$src" && ls *.glb | sed 's/\.glb$//'); python3 "$here/tools/gen_sounds.py" "$out"; cp "$src"/snd/*.wav "$out/"; }
+[ $# -gt 0 ] || { set -- $(cd "$src" && ls *.glb | sed 's/\.glb$//'); python3 "$here/tools/gen_sounds.py" "$out"; cp "$src"/snd/*.wav "$src/kitchen.wegi" "$out/"; }
 printf '%s\n' "$@" | xargs -P 6 -n 1 "$0" one

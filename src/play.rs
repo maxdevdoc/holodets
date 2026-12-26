@@ -14,10 +14,10 @@ pub struct Food {
 }
 
 /// До полуночи, с.
-const NIGHT: f32 = 120.0;
+const NIGHT: f32 = 300.0;
 
 /// Легче этого дверь не выдавить, кг.
-const NEED: f32 = 7.0;
+const NEED: f32 = 10.0;
 /// CC BY требует называть авторов в самой игре; полный список в ASSETS.md.
 const CREDITS: &str = "Модели Sketchfab (CC BY 4.0, изменены): пёс spooneystone, еда и скатерть lavaslow, торт topfrank2013, холодильник crazyshroomz, ёлка rhcreations, мандарин LittleNinja, подарки Multipainkiller_Studio, стекло и нож Helindu. Хозяйка: Microsoft Rocketbox (MIT). Остальное CC0: Poly Haven, OpenGameArt.";
 
@@ -71,7 +71,7 @@ fn start(mut commands: Commands, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, m
         view.show = true;
         ui.open(
             Panel::new("title", "Холодец сбежал")
-                .text("Доползите по столу до двери и наберите 7 кг: она тугая. На полу пёс, отвлеките его колбасой.\n\nСлышите шаги? Идёт хозяйка. Пока смотрит, замрите. И не лезьте в торт.\n\nWASD или левый палец: ползти. Держать пробел или «Прыг»: прыжок.")
+                .text("Доползите по столам до двери и наберите 10 кг: она тугая. На полу пёс.\n\nСлышите шаги? Идёт хозяйка. Пока смотрит, замрите. Не лезьте в торт и не грейтесь у свечей.\n\nWASD или левый палец: ползти. Держать пробел или «Прыг»: прыжок.")
                 .button("go", "Сбежать"),
         );
     }
@@ -114,12 +114,11 @@ fn trail(mut commands: Commands, time: Res<Time>, s: Res<State>, game: Res<Game>
     commands.spawn((Wet(0.0, k), Mesh3d(mesh.clone()), MeshMaterial3d(mat.clone()), NotShadowCaster, Transform::from_translation(hit.point + hit.normal * lift).with_rotation(Quat::from_rotation_arc(Vec3::Y, hit.normal)).with_scale(Vec3::new(k, 1.0, k))));
 }
 
-fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, mut game: ResMut<Game>) {
+fn menus(mut view: ResMut<View>, mut ui: ResMut<Ui>, mut mixer: ResMut<Mixer>, game: Res<Game>, mut intro: ResMut<crate::intro::Intro>) {
     if ui.clicked("go") {
-        game.on = true;
+        intro.on = true;
         view.show = false;
         ui.close();
-        ui.toast("Сначала поесть, потом бежать", 3.0);
     }
     if ui.clicked("again") {
         restart();
@@ -254,11 +253,11 @@ pub fn weight(g: &Game) -> f32 {
     1.2 + g.kg
 }
 
-pub fn door(mut commands: Commands, time: Res<Time>, s: Res<State>, h: Res<crate::hostess::Hostess>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, mut q: Query<(&mut Door, &mut Transform)>) {
+pub fn door(mut commands: Commands, time: Res<Time>, s: Res<State>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, mut q: Query<(&mut Door, &mut Transform)>) {
     let Some((mut d, mut t)) = q.iter_mut().next() else { return };
     game.door_said -= time.delta_secs();
     let near = s.at.y < 2.5 && s.at.x > ROOM[0] + 0.1 - HALF.x * s.grown - 0.5 && (s.at.z - 5.0).abs() < 1.9;
-    if d.open == 0.0 && h.door == 0.0 && near && game.door_said <= 0.0 {
+    if d.open == 0.0 && near && game.door_said <= 0.0 {
         let kg = weight(&game);
         game.door_said = 3.0;
         sfx(&mut commands, &game, "creak.wav", 0.5, if kg < NEED { 1.4 } else { 0.9 });
@@ -271,7 +270,7 @@ pub fn door(mut commands: Commands, time: Res<Time>, s: Res<State>, h: Res<crate
     if d.open > 0.0 && d.open < 1.0 {
         d.open = (d.open + time.delta_secs() / 0.9).min(1.0);
     }
-    let k = 1.0 - d.open.max(h.door);
+    let k = 1.0 - d.open;
     *t = Door::at(1.0 - k * k);
 }
 

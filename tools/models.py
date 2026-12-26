@@ -647,7 +647,9 @@ def table():
     save("table", base=False)
 
 
-RX, RZ, TOP = 16.0, 9.0, 13.0  # половины комнаты и высота
+RX, RZ, TOP = 27.5, 9.0, 13.0  # половины комнаты и высота
+WINDOWS = ((-22.5, -16.5), (-10.5, -4.5), (12.5, 18.5))
+DOOR = (3.2, 6.8)  # дверь хозяйки в той же стене
 
 
 def shell(name, test):
@@ -689,11 +691,17 @@ def shell(name, test):
                 slab("cornice", a0, a1, at - out * 0.3, at, TOP - 0.35, TOP, white, 1, 0.12)
     wall("x", -RX, -1, -RZ, RZ, 0, TOP)
     wall("y", -RZ, -1, -RX, RX, 0, TOP)
-    # дальняя стена с двумя окнами (x -11..-5 и 1..7)
-    edge = [-RX, -11, -5, 1, 7, RX]
-    for i in (0, 2, 4):
+    # дальняя стена: окна и дверь хозяйки
+    holes = sorted((*WINDOWS, DOOR))
+    edge = [-RX, *(x for h in holes for x in h), RX]
+    for i in range(0, len(edge), 2):
         wall("y", RZ, 1, edge[i], edge[i + 1], 0, TOP)
-    for a, b in ((-11, -5), (1, 7)):
+    wall("y", RZ, 1, *DOOR, 10.0, TOP)
+    for x0, x1 in ((DOOR[0] - 0.35, DOOR[0]), (DOOR[1], DOOR[1] + 0.35)):
+        slab("jamb", x0, x1, RZ - 0.1, RZ + 0.35, 0.0, 10.35, white, 1, 0.05)
+    slab("jamb", DOOR[0] - 0.35, DOOR[1] + 0.35, RZ - 0.1, RZ + 0.35, 10.0, 10.35, white, 1, 0.05)
+    slab("floor", DOOR[0] - 2, DOOR[1] + 2.5, RZ, RZ + 4, -0.2, 0.0, floor, 0.16)
+    for a, b in WINDOWS:
         wall("y", RZ, 1, a, b, 0, 4.0)
         wall("y", RZ, 1, a, b, 11.0, TOP)
         slab("sill", a - 0.3, b + 0.3, RZ - 0.7, RZ + 0.3, 3.95, 4.15, white, 1, 0.04)

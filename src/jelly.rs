@@ -75,6 +75,13 @@ pub struct View {
     back: f32,
 }
 
+impl View {
+    /// Сразу за спину, без облёта.
+    pub fn behind(&mut self) {
+        (self.yaw, self.pitch, self.back, self.distance) = (START_YAW, -0.42, 1.0, 4.6);
+    }
+}
+
 pub fn build(app: &mut App) {
     app.insert_resource(State { grown: 1.0, turn: Quat::IDENTITY, up: Vec3::Y, ..default() })
         .insert_resource(View { yaw: START_YAW, pitch: -0.42, distance: 4.6, target: crate::kitchen::START, idle: 0.0, show: false, back: 1.0 })
@@ -230,7 +237,8 @@ fn drive(time: Res<Time>, input: Res<WalkInput>, ui: Res<Ui>, view: Res<View>, m
     let going = want.length() > 0.1;
     let held = ui.held("jump") && !s.held;
     // в торте вязнет, в креме буксует
-    let grip = (1.0 - 0.5 * s.goo) * (1.0 - 0.3 * s.mess * (1.0 - s.goo));
+    // чем больше съел, тем тяжелее ползти
+    let grip = (1.0 - 0.5 * s.goo) * (1.0 - 0.3 * s.mess * (1.0 - s.goo)) * (1.0 - 0.36 * (s.grown - 1.0));
     let half = HALF * s.grown;
     // узел, зажатый между посудой, может выстрелить: придержать
     for v in &mut body.v {
@@ -408,4 +416,14 @@ fn look(time: Res<Time<we::bevy::time::Real>>, input: Res<WalkInput>, s: Res<Sta
     let turn = if roof { turn } else { above };
     t.translation = v.target + turn * Vec3::Z * v.distance;
     t.rotation = turn;
+    // в углу у стены: не за стену, а вверх вдоль неё
+    let room = Vec3::new(crate::kitchen::ROOM[0], 0.0, crate::kitchen::ROOM[1]) - Vec3::new(0.35, 0.0, 0.35);
+    if v.target.x.abs() < room.x && v.target.z.abs() < room.z {
+        let inside = Vec3::new(t.translation.x.clamp(-room.x, room.x), t.translation.y, t.translation.z.clamp(-room.z, room.z));
+        let lost = inside.distance(t.translation);
+        if lost > 0.0 {
+            t.translation = inside + Vec3::Y * lost * 1.4;
+            t.look_at(v.target, Vec3::Y);
+        }
+    }
 }

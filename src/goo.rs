@@ -1,6 +1,6 @@
 //! Вляпаться: большой торт и гора оливье. Внутри холодец тонет и еле ползёт, а потом долго в креме: скользкий, и еда к нему не липнет.
 use crate::jelly::State;
-use crate::kitchen::TABLE;
+use crate::kitchen::{CANDLES, TABLE};
 use crate::play::{Game, sfx};
 use we::prelude::*;
 
@@ -17,7 +17,7 @@ pub struct Goo {
 }
 
 pub fn build(app: &mut App) {
-    app.add_systems(Update, wade.before(crate::play::absorb));
+    app.add_systems(Update, (wade, melt).before(crate::play::absorb));
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -65,4 +65,24 @@ fn wade(mut commands: Commands, time: Res<Time>, mut s: ResMut<State>, mut game:
     if s.goo < 0.15 {
         s.mess = (s.mess - dt / 7.0).max(0.0);
     }
+}
+
+/// У свечи холодец тает: стоять рядом нельзя, проскочить можно.
+fn melt(mut commands: Commands, time: Res<Time>, s: Res<State>, h: Res<crate::hostess::Hostess>, mut game: ResMut<Game>, mut ui: ResMut<Ui>, mut hot: Local<f32>) {
+    let dt = time.delta_secs().min(0.05);
+    // хозяйка рядом: замерли у свечи не по своей воле
+    if !game.on || game.over || s.at.y < TABLE || h.close() {
+        return;
+    }
+    let near = CANDLES.iter().map(|c| s.at.xz().distance(Vec2::from(*c)) - 0.62 * s.grown).fold(f32::MAX, f32::min);
+    if near > 0.55 {
+        *hot = (*hot - dt).max(0.0);
+        return;
+    }
+    if *hot <= 0.0 {
+        ui.toast("Горячо! Вы таете", 2.0);
+        sfx(&mut commands, &game, "slurp.wav", 0.35, 0.55);
+        *hot = 3.0;
+    }
+    game.kg = (game.kg - 0.3 * dt).max(0.0);
 }

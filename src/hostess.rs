@@ -1,7 +1,7 @@
 //! Хозяйка. Время от времени идёт проверить стол: сначала шаги, потом дверь. Пока смотрит, холодец должен быть холодцом.
 //! Шевельнулся: нарежет и уберёт в холодильник (сценка в трёх планах).
 use crate::jelly::{HALF, Inside, Jelly, State};
-use crate::kitchen::{Fridge, FridgeDoor, Kit, ROOM, START, TABLE};
+use crate::kitchen::{Fridge, FridgeDoor, HerDoor, HerLight, Kit, ROOM, START, TABLE};
 use crate::play::{Game, sfx};
 use we::bevy::app::PostUpdate;
 use we::bevy::asset::RenderAssetUsages;
@@ -9,6 +9,11 @@ use we::bevy::mesh::{Indices, PrimitiveTopology};
 use we::bevy::transform::TransformSystems;
 use we::prelude::*;
 
+/// Порог её двери и места за ним.
+pub const DOOR: Vec3 = Vec3::new(5.0, 0.0, -ROOM[1]);
+const AWAY: Vec3 = Vec3::new(7.6, 0.0, -ROOM[1] - 2.0);
+const BY: Vec3 = Vec3::new(6.0, 0.0, -ROOM[1] - 1.8);
+const INSIDE: Vec3 = Vec3::new(5.1, 0.0, -ROOM[1] - 0.2);
 /// Сколько идёт по коридору и сколько смотрит, с.
 const STEPS: f32 = 3.2;
 const LOOK: f32 = 3.8;
@@ -75,13 +80,13 @@ pub struct Slice(usize);
 
 pub fn build(app: &mut App) {
     app.insert_resource(Hostess { phase: Phase::Away, t: 0.0, next: 9.0, visits: 0, step: 0, chop: 0, shut: false, free: false, door: 0.0, done: false })
-        .add_systems(Update, (visit, cut).chain().before(crate::play::door))
+        .add_systems(Update, (visit, leaf, cut).chain())
         .add_systems(PostUpdate, film.before(TransformSystems::Propagate));
 }
 
 /// Ставит хозяйку, нож и блюдо с ломтиками; до поры всё спрятано.
 pub fn place(k: &mut Kit, meshes: &mut Assets<Mesh>, mats: &mut Assets<StandardMaterial>) {
-    let she = k.c.spawn((She, Character::new("hostess.glb").clips("Idle", "Walk", "Walk", "Idle").speeds(PACE, PACE * 2.0).scaled(5.0), Transform::from_xyz(18.2, 0.0, 1.8), Visibility::Hidden)).id();
+    let she = k.c.spawn((She, Character::new("hostess.glb").clips("Idle", "Walk", "Walk", "Idle").speeds(PACE, PACE * 2.0).scaled(5.0), Transform::from_translation(AWAY), Visibility::Hidden)).id();
     k.c.spawn((Hand, BoneSocket::new("Bip01 R Hand"), ChildOf(she), Transform::default()));
     let knife = k.show("knife", Vec3::ZERO, 0.0);
     k.c.entity(knife).insert((Knife, Visibility::Hidden));
@@ -163,15 +168,15 @@ fn visit(mut commands: Commands, time: Res<Time>, cfg: Res<RunConfig>, input: Re
         return;
     }
     h.t += dt;
-    let (away, by) = (Vec3::new(18.2, 0.0, 1.8), Vec3::new(17.8, 0.0, 2.9));
-    let inside = Vec3::new(ROOM[0] + 0.5, 0.0, 4.5);
+    // смотрит туда, где холодец
+    let gaze = Quat::from_rotation_y(f32::atan2(INSIDE.x - s.at.x, INSIDE.z - s.at.z).clamp(-10.0, 10.0));
     match h.phase {
         Phase::Away => {
             if h.t > h.next && cfg.get("alone").is_none() {
                 (h.phase, h.t, h.step) = (Phase::Steps, 0.0, 0);
                 h.visits += 1;
                 *vis = Visibility::Inherited;
-                t.translation = away;
+                t.translation = AWAY;
                 ui.toast(if h.visits == 1 { "Шаги в коридоре! Когда откроется дверь, замрите" } else { "Шаги…" }, 2.6);
             }
         }
@@ -183,7 +188,7 @@ fn visit(mut commands: Commands, time: Res<Time>, cfg: Res<RunConfig>, input: Re
                 h.step += 1;
             }
             if h.t > STEPS - 0.7 {
-                walk(&mut t, &mut c, by, dt);
+                walk(&mut t, &mut c, BY, dt);
             }
             if h.t > STEPS {
                 (h.phase, h.t) = (Phase::Look, 0.0);
@@ -192,8 +197,8 @@ fn visit(mut commands: Commands, time: Res<Time>, cfg: Res<RunConfig>, input: Re
         }
         Phase::Look => {
             h.door = (h.door + dt / 0.4).min(1.0);
-            if h.t > 0.25 && walk(&mut t, &mut c, inside, dt) {
-                t.rotation = t.rotation.slerp(Quat::from_rotation_y(1.45), 1.0 - (-8.0 * dt).exp());
+            if h.t > 0.25 && walk(&mut t, &mut c, INSIDE, dt) {
+                t.rotation = t.rotation.slerp(gaze, 1.0 - (-8.0 * dt).exp());
                 if c.action.is_none() {
                     c.play("Look");
                 }
@@ -205,7 +210,7 @@ fn visit(mut commands: Commands, time: Res<Time>, cfg: Res<RunConfig>, input: Re
                 (game.over, s.held) = (true, true);
                 c.play("Angry");
                 // коридор светит в спину: лицу свой свет
-                commands.spawn((PointLight { intensity: 170_000.0, range: 9.0, color: Color::srgb(1.0, 0.85, 0.68), ..default() }, Transform::from_xyz(12.5, 8.2, 3.2)));
+                commands.spawn((PointLight { intensity: 170_000.0, range: 9.0, color: Color::srgb(1.0, 0.85, 0.68), ..default() }, Transform::from_translation(DOOR + Vec3::new(-1.5, 8.2, 4.0))));
                 sfx(&mut commands, &game, "chime.wav", 0.4, 0.7);
                 ["clock", "weight", "door", "charge", "fps"].map(|l| ui.hide(l));
                 ui.toast("«Ага! Так вот кто тут ползает!»", 1.6);
@@ -218,7 +223,7 @@ fn visit(mut commands: Commands, time: Res<Time>, cfg: Res<RunConfig>, input: Re
             }
         }
         Phase::Leave => {
-            walk(&mut t, &mut c, by, dt);
+            walk(&mut t, &mut c, BY, dt);
             if h.t > 0.5 {
                 let was = h.door;
                 h.door = (h.door - dt / 0.5).max(0.0);
@@ -233,6 +238,15 @@ fn visit(mut commands: Commands, time: Res<Time>, cfg: Res<RunConfig>, input: Re
             }
         }
         Phase::Caught => {}
+    }
+}
+
+/// Её дверь и свет из коридора.
+fn leaf(h: Res<Hostess>, mut q: Query<&mut Transform, With<HerDoor>>, mut light: Query<&mut PointLight, With<HerLight>>) {
+    let k = 1.0 - (1.0 - h.door) * (1.0 - h.door);
+    if let (Some(mut t), Some(mut l)) = (q.iter_mut().next(), light.iter_mut().next()) {
+        *t = HerDoor::at(k);
+        l.intensity = 900_000.0 * k;
     }
 }
 
@@ -262,14 +276,14 @@ fn cut(
     let now = |at: f32| was < at && h.t >= at;
     let (Some((mut st, mut c, mut sv)), Some((mut kt, mut kv)), Some((mut dt_, mut dv)), Some(ft), Some(mut lt)) = (she.iter_mut().next(), knife.iter_mut().next(), dish.iter_mut().next(), fridge.iter().next(), leaf.iter_mut().next()) else { return };
     if h.t < TABLE_AT {
-        st.translation = st.translation.lerp(Vec3::new(ROOM[0] + 0.4, 0.0, 4.6), 1.0 - (-5.0 * dt).exp());
-        st.rotation = st.rotation.slerp(Quat::from_rotation_y(1.35), 1.0 - (-9.0 * dt).exp());
+        st.translation = st.translation.lerp(INSIDE, 1.0 - (-5.0 * dt).exp());
+        st.rotation = st.rotation.slerp(Quat::from_rotation_y(std::f32::consts::PI + 0.15), 1.0 - (-9.0 * dt).exp());
     }
     if now(TABLE_AT) {
         for e in &hide {
             commands.entity(e).insert(Visibility::Hidden);
         }
-        *st = Transform::from_xyz(-11.0, 0.0, 0.1).with_rotation(Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2));
+        *st = Transform::from_xyz(START.x - 2.8, 0.0, 0.1).with_rotation(Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2));
         c.speed = 0.0;
         c.play("Work");
         (*kv, *dv) = (Visibility::Inherited, Visibility::Inherited);
@@ -335,7 +349,7 @@ fn film(h: Res<Hostess>, she: Query<&Transform, (With<She>, Without<WalkerCamera
     }
     let (from, to) = if h.t < TABLE_AT {
         let face = s.translation + Vec3::Y * 7.6;
-        (face + Vec3::new(-7.5 + 1.6 * h.t, 0.1, -1.6), face)
+        (face + Vec3::new(-1.6, 0.1, 7.5 - 1.6 * h.t), face)
     } else if h.t < FRIDGE_AT {
         let k = (h.t - TABLE_AT) / (FRIDGE_AT - TABLE_AT);
         (START + Vec3::new(3.6 - 0.9 * k, 2.6, 2.6 - 0.5 * k), START + Vec3::new(-0.5, 0.95, 0.0))

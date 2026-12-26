@@ -7,7 +7,7 @@ use we::prelude::*;
 
 /// Дорожка вдоль стола и дорожка перед дверью: там не мешают стулья.
 const LANE_Z: f32 = 6.4;
-const LANE_X: f32 = 13.4;
+const LANE_X: f32 = ROOM[0] - 2.6;
 /// Длина модели 3.4 единицы файла, такса 65 см.
 const SCALE: f32 = 0.96;
 
@@ -43,7 +43,7 @@ pub fn build(app: &mut App) {
             Dog::default(),
             Character::new("dog.glb").clips("Idle_1", "Walk", "Run", "Jump").speeds(2.0, 5.2).scaled(SCALE),
             Mover { height: 1.6, turn_speed: 7.0, ..Mover::new(0.6) },
-            Transform::from_xyz(-3.0, 0.0, LANE_Z).with_rotation(Quat::from_rotation_y(1.2)),
+            Transform::from_xyz(-16.0, 0.0, LANE_Z).with_rotation(Quat::from_rotation_y(1.2)),
         ));
     })
     .add_systems(we::bevy::app::PostUpdate, watch.before(we::bevy::transform::TransformSystems::Propagate).run_if(|c: Res<RunConfig>| c.get("watch").is_some()))
@@ -76,7 +76,7 @@ fn route(from: Vec2, to: Vec2) -> Vec2 {
         to
     } else if on_x(from) || on_z(from) {
         corner
-    } else if from.x > 11.4 {
+    } else if from.x > ROOM[0] - 4.6 {
         Vec2::new(LANE_X, from.y)
     } else {
         Vec2::new(from.x, LANE_Z)
@@ -180,7 +180,7 @@ fn hunt(
         go(&mut d, &mut m, here, prey_at, 4.3, dt, free);
     } else {
         // холодец наверху: держаться рядом и смотреть голодными глазами
-        let to = if s.at.x > 10.0 { Vec2::new(LANE_X, s.at.z.clamp(-2.0, 5.5)) } else { Vec2::new(s.at.x.clamp(-12.0, 12.5) + 0.8, LANE_Z) };
+        let to = if s.at.x > ROOM[0] - 6.0 { Vec2::new(LANE_X, s.at.z.clamp(-2.0, 5.5)) } else { Vec2::new(s.at.x.clamp(-23.5, 24.0) + 0.8, LANE_Z) };
         if here.distance(to) > 1.1 {
             let far = here.distance(to);
             go(&mut d, &mut m, here, to, if far > 3.0 { 5.0 } else { 2.2 }, dt, false);
