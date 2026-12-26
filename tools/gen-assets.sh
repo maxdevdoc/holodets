@@ -16,7 +16,7 @@ one() {
     flute|tumbler|decanter) "$bin" prop "$src/$1.glb" -o "$out/$1.glb" --json >/dev/null ;;
     fir) "$bin" build "$src/fir.glb" -o "$out/fir.wecl" --foliage 'Christmas_Tree_Leaf*' --no-impostor --max-texture 256 --json >/dev/null ;;
     # слой текстур на каждый материал: крупно только то, что видно крупно
-    floor|table|torte|fridge|fridgedoor) "$bin" build "$src/$1.glb" -o "$out/$1.wecl" --no-foliage --max-texture 1024 --json >/dev/null ;;
+    floor|table) "$bin" build "$src/$1.glb" -o "$out/$1.wecl" --no-foliage --max-texture 1024 --json >/dev/null ;;
     olivier|remote|meat|ring|carrot|fork|parsley|door|slice|board|cucumbers|champagne|wine|candles|lamp|gift|glasses|clock|salt|milk|saucer|onion|lemon|fish|pot|teapot|knife) "$bin" build "$src/$1.glb" -o "$out/$1.wecl" --no-foliage --max-texture 256 --json >/dev/null ;;
     *) "$bin" build "$src/$1.glb" -o "$out/$1.wecl" --no-foliage --max-texture 512 --json >/dev/null ;;
   esac

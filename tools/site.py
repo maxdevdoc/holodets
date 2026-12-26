@@ -3,7 +3,7 @@ import pathlib, shutil, sys
 src, out = pathlib.Path(__file__).resolve().parent.parent / "dist", pathlib.Path(sys.argv[1])
 home = str(pathlib.Path.home()).encode()
 for f in src.rglob("*"):
-    if f.is_dir() or f.suffix in (".br", ".gz") or f.name in (".gitkeep", "we-build.json"):
+    if f.is_dir() or f.suffix in (".br", ".gz") or f.name in (".gitkeep", "we-build.json") or f.name.endswith(".rgba.ktx2"):  # WebGPU всегда умеет BC или ASTC/ETC2
         continue
     to = out / f.relative_to(src)
     to.parent.mkdir(parents=True, exist_ok=True)
