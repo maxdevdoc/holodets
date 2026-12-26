@@ -1,7 +1,7 @@
 wetex 1
 kind normal
 size 512 512
-layers 5
+layers 6
 mips 10
 alpha 0
 astc room.normal.astc.ktx2

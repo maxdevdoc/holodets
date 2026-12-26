@@ -1,7 +1,7 @@
 wetex 1
 kind color
 size 128 128
-layers 5
+layers 6
 mips 8
 alpha 0
 astc room.base.astc.low.ktx2
